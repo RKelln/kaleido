@@ -1,9 +1,12 @@
-"""Minimal client for Chataigne's MCP server (1.10.5b14), for scripted setup from a terminal.
+"""Minimal client for Chataigne's MCP server (tested on 1.10.5b14). Python 3.8+, standard library only.
 
-    uv run python tools/chataigne_mcp.py tools                       # list tool names
-    uv run python tools/chataigne_mcp.py schema organic_batch        # one tool's input schema
-    uv run python tools/chataigne_mcp.py call chataigne_project '{}' # call a tool with JSON args
-    uv run python tools/chataigne_mcp.py read organic://usage        # read a resource
+    python3 chataigne_mcp.py tools                        # list tool names
+    python3 chataigne_mcp.py schema organic_batch         # one tool's description and input schema
+    python3 chataigne_mcp.py call chataigne_project '{}'  # call a tool with JSON args, print the result
+    python3 chataigne_mcp.py read organic://usage         # read a resource
+    python3 chataigne_mcp.py ping                         # exit 0 if the server answers (for scripts)
+
+As a library:  from chataigne_mcp import Client;  c = Client();  c.call("chataigne_project")
 
 Token: ~/.config/chataigne-mcp-token (or $CHATAIGNE_MCP_TOKEN); never printed. Endpoint:
 $CHATAIGNE_MCP_URL or http://127.0.0.1:42002/mcp. Uses the 2025-11-25 session transport, which
@@ -21,6 +24,7 @@ from pathlib import Path
 
 URL = os.environ.get("CHATAIGNE_MCP_URL", "http://127.0.0.1:42002/mcp")
 PROTO = "2025-11-25"
+CLIENT_NAME = os.environ.get("CHATAIGNE_MCP_CLIENT", "chataigne-mcp-client")
 
 
 def _token() -> str:
@@ -37,7 +41,7 @@ class Client:
         self._id = 0
         r, headers = self._post({"jsonrpc": "2.0", "id": self._next(), "method": "initialize",
                                  "params": {"protocolVersion": PROTO, "capabilities": {},
-                                            "clientInfo": {"name": "kaleido-setup", "version": "1"}}})
+                                            "clientInfo": {"name": CLIENT_NAME, "version": "1"}}})
         self.session = headers.get("Mcp-Session-Id")
         self.server = r["result"]["serverInfo"]
         self._post({"jsonrpc": "2.0", "method": "notifications/initialized"}, expect=False)
@@ -92,8 +96,14 @@ class Client:
 
 
 def main() -> None:
-    c = Client()
     cmd = sys.argv[1] if len(sys.argv) > 1 else "tools"
+    if cmd == "ping":
+        try:
+            Client()
+        except Exception as e:  # noqa: BLE001
+            raise SystemExit(f"no answer from {URL}: {e}")
+        return
+    c = Client()
     if cmd == "tools":
         print(c.server)
         for t in c.tools():

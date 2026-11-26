@@ -7,6 +7,7 @@ var layoutParam = script.addEnumParameter("Layout", "Which controller layout to 
 var pickupParam = script.addBoolParameter("Pickup", "A control takes over only once it reaches the current value", true);
 script.setUpdateRate(10);
 
+var SETUP = {};  // layout -> [[channel, cc, value]...], sent when the layout is chosen (ring styles)
 var MAPS = {};  // layout -> [channel*128 + cc] -> [variable, min, max, curve, channel, cc, ring]; channel 0 = any
 MAPS["generic"] = [];
 MAPS["generic"][21] = ["fold_n", 2.0, 12.0, "lin", 0, 21, false];
@@ -60,6 +61,8 @@ MAPS["apc40"][147] = ["src_scale", 0.25, 3.0, "log", 1, 19, true];
 MAPS["apc40"][148] = ["src_ox", -1.0, 1.0, "lin", 1, 20, true];
 MAPS["apc40"][149] = ["src_oy", -1.0, 1.0, "lin", 1, 21, true];
 MAPS["apc40"][150] = ["src_rot", -180.0, 180.0, "lin", 1, 22, true];
+SETUP["generic"] = [];
+SETUP["apc40"] = [[1, 56, 2], [1, 57, 2], [1, 58, 2], [1, 59, 2], [1, 60, 2], [1, 61, 2], [1, 62, 2], [1, 63, 2], [1, 24, 2], [1, 25, 2], [1, 26, 2], [1, 27, 2], [1, 28, 2], [1, 29, 2], [1, 30, 2], [1, 31, 2]];
 
 var caught = [];  // key -> this control has reached the variable and now drives it
 var last = [];    // key -> the value this control last asked for (for detecting a crossing)
@@ -111,6 +114,7 @@ function update(dt) {
     var map = MAPS[name];
     var all = name != shownLayout;
     shownLayout = name;
+    if (all) for (var i = 0; i < SETUP[name].length; i++) local.sendCC(SETUP[name][i][0], SETUP[name][i][1], SETUP[name][i][2]);
     for (var key = 0; key < map.length; key++) {
         var m = map[key];
         if (!m || !m[6]) continue;

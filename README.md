@@ -80,6 +80,7 @@ deblurring.
     kaleido/                the CPU renderer: parameters, the map (numba), noise, sampling, grading, CLI
     gpu/                    the live version: the shader, kaleido-live, the Vimix session writer, test card, guide
     tools/, chataigne/      the Chataigne control project (built over Chataigne's MCP server) and its settings
+    skills/chataigne/       a reusable agent skill (any harness): Chataigne over MCP, headless, gotchas
     patches/vimix/          an optional Vimix patch: mipmapped, linear-light input for custom filters
     presets/, kaleido.yaml  parameter presets; per-image-group settings
     batch.py                explore many images / render the picks

@@ -172,6 +172,7 @@ the drop-in above.
 | `gpu/vimix_session.py` | writes a `.mix` session |
 | `gpu/osc_drive.py` | controller stand-in (sweeps, or `--set fold_n=7`) |
 | `gpu/bench.py` | frame times |
-| `tools/chataigne_setup.py`, `tools/chataigne_mcp.py` | builds the Chataigne project over MCP |
+| `tools/chataigne_setup.py` | builds the Chataigne project over MCP |
+| `skills/chataigne/` | a reusable agent skill for Chataigne over MCP: the client, a headless launcher, the gotchas |
 | `tools/chataigne_settings.py`, `chataigne/Chataigne.settings` | the Chataigne settings drop-in |
 | `patches/vimix/` | the Vimix patch |

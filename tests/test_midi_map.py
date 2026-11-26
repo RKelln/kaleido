@@ -60,7 +60,9 @@ ccEvent(9, 7, 127);  out.unmapped = "ok";
 // rings: first update after the layout change sends every ring knob
 vars.fold_rot = V(90);
 update(0.1);
-out.rings = sentCC.length;
+function isStyle(s) { return (s[1] >= 56 && s[1] <= 63) || (s[1] >= 24 && s[1] <= 31); }
+out.styles = sentCC.filter(isStyle).length;
+out.rings = sentCC.filter(function(s) { return !isStyle(s); }).length;
 out.fold_rot_ring = sentCC.filter(function(s) { return s[0] == 1 && s[1] == 48; })[0][2];
 sentCC = [];
 update(0.1); out.quiet = sentCC.length;              // nothing changed: nothing sent
@@ -82,6 +84,7 @@ def test_pickup_and_rings(tmp_path):
     assert out["fader2"] == 0 and out["fader2_up"] == 0.9
     assert out["warp_amp"] == 0
     assert out["rings"] == len(spec.CONTROLS) - 10  # 15 knobs; faders and crossfader have no rings
+    assert out["styles"] == 16  # ring style for every knob, sent with the first update
     assert out["fold_rot_ring"] == round((90 + 180) / 360 * 127)
     assert out["quiet"] == 0 and out["own"] == 0
     assert json.loads(out["external"]) == [[1, 48, 0]]
