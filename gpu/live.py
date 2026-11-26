@@ -158,13 +158,14 @@ class Controls:
         with self.lock:
             for k, t in self.target.items():
                 tau = self.tau.get(k, 0.0)
-                if tau <= 0 or k == "mix_shape":
+                if tau <= 0 or k in ("mix_shape", "warp_phase"):
                     self.value[k] = t
                 else:
                     self.value[k] += (t - self.value[k]) * (1.0 - math.exp(-dt / tau))
             out = dict(self.value)
         self.phase += out.get("warp_speed", 0.0) * dt
-        out["warp_phase"] = self.phase
+        # Chataigne (chataigne/osc_warp.js) integrates the speed itself and sends warp_phase; add ours
+        out["warp_phase"] = self.phase + out.get("warp_phase", 0.0)
         out["warp_speed"] = 0.0  # the phase carries it; the shader's time*speed term is for Vimix
         return out
 
@@ -226,7 +227,7 @@ def main(argv=None) -> None:
 
     p = gen_shader.build_params(a.preset, a.look, a.set)
     aa = gen_shader.AA_MODES[a.aa]
-    controls = Controls(gen_shader.control_defaults(p) | {"time_scale": 1.0}, a.smooth)
+    controls = Controls(gen_shader.control_defaults(p) | {"time_scale": 1.0, "warp_phase": 0.0}, a.smooth)
     src = Source(a.source, a.camera, a.max_source)
     osc = start_osc(controls, a.port, a.verbose)
 
