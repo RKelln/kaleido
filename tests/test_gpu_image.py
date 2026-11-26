@@ -16,6 +16,7 @@ import pytest
 
 import gpu_ref as R
 from gpu import gen_shader
+from gpu.testcard import card
 from kaleido import params as pm
 from kaleido.grade import grade
 from kaleido.render_cpu import Pyramid, linear_to_srgb, srgb_to_linear, render_linear
@@ -56,7 +57,7 @@ def diff_stats(a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
     return float(d.mean()), float(np.percentile(d, 99))
 
 
-SOURCES = {"bars": bars}
+SOURCES = {"bars": bars, "card": lambda: card(1024, 576)}  # gpu/testcard.py: every patch labelled
 if PHOTO.exists():
     SOURCES["photo"] = lambda: cv2.cvtColor(cv2.resize(cv2.imread(str(PHOTO)), (1536, 864), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
 
@@ -72,8 +73,18 @@ def ground_truth(p: dict, rgb8: np.ndarray, W: int, H: int, s: int = 4) -> np.nd
     return np.clip(np.rint(linear_to_srgb(lin) * 255.0), 0, 255).astype(np.uint8)
 
 
-@pytest.mark.parametrize("source", list(SOURCES))
-@pytest.mark.parametrize("aa", [1, 2])
+KNOWN = {  # measured, explained, and recorded in gpu/ACCEPTANCE.md; strict, so a fix shows up as XPASS
+    ("geometry", "card", 2): "test card's black-on-white text: AA 2 is crisper than the CPU pyramid (p99 27 > 24)",
+    ("aa", "card", "vimix"): "stock Vimix filters in gamma space: on the card's text edges p99 54 > 28 "
+                             "(patched Vimix and kaleido-live: 14)",
+}
+
+
+def _known(*key):
+    return pytest.mark.xfail(reason=KNOWN[key], strict=True) if key in KNOWN else ()
+
+
+@pytest.mark.parametrize("source,aa", [pytest.param(s, a, marks=_known("geometry", s, a)) for s in SOURCES for a in (1, 2)])
 def test_frame_geometry_matches_cpu(source, aa):
     """Blurred, most of the filtering-style difference goes and geometry and tone remain.
 
@@ -97,8 +108,7 @@ HOSTS = {  # what the shader is given in each host
 }
 
 
-@pytest.mark.parametrize("source", list(SOURCES))
-@pytest.mark.parametrize("host", list(HOSTS))
+@pytest.mark.parametrize("source,host", [pytest.param(s, h, marks=_known("aa", s, h)) for s in SOURCES for h in HOSTS])
 def test_aa_against_ground_truth(source, host):
     """G3 (live-kaleido.md §10): within p99 28/255 of a supersampled reference, and no worse than
     the CPU renderer is against the same reference."""

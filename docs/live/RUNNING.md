@@ -1,7 +1,8 @@
 # Live kaleido — how to run it
 
 Three ways to play the fold live, from quickest to the full rig. All of them run the same shader
-(`gpu/kaleido.glsl` behind a generated declaration block), measured against the CPU renderer in
+(`gpu/kaleido.glsl` behind a generated declaration block). What every control does, with pictures:
+[CONTROLS.md](CONTROLS.md). The shader is measured against the CPU renderer in
 `tests/test_gpu_*.py` and recorded in [`gpu/ACCEPTANCE.md`](../../gpu/ACCEPTANCE.md).
 
 ```

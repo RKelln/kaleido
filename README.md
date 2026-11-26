@@ -3,23 +3,24 @@
 Turns a photo into a natural, imperfect kaleidoscope: repeated patterns whose seams wander and whose
 wedges differ slightly, like frost or a flower. Made for slide backgrounds with a quiet area for text,
 and works as VJ-style visuals too. Stills run on the CPU (numpy, numba, OpenCV). Optional AI
-upscale and deblur. A video / GPU version is planned (see "Next").
+upscale and deblur. A real-time GPU version runs live (below).
 
 Developed and tested on Linux only. Not tested on the NYCL MacBooks.
 
 **Live / GPU version:** the real-time version runs: the fold as one GLSL shader (parity-tested against
 this CPU renderer), in its own window (`uv run kaleido-live VIDEO`), as a Vimix custom filter, and driven
-from a MIDI surface through Chataigne. How to run it: [`docs/live/RUNNING.md`](docs/live/RUNNING.md).
-Measurements: [`gpu/ACCEPTANCE.md`](gpu/ACCEPTANCE.md). The design and its evidence:
-[`docs/live/live-kaleido.md`](docs/live/live-kaleido.md). The section *Next* below is the older sketch.
+from a MIDI surface through Chataigne. How to run it: [`docs/live/RUNNING.md`](docs/live/RUNNING.md). Every control,
+illustrated: [`docs/live/CONTROLS.md`](docs/live/CONTROLS.md). Measurements: [`gpu/ACCEPTANCE.md`](gpu/ACCEPTANCE.md).
+The design and its evidence: [`docs/live/live-kaleido.md`](docs/live/live-kaleido.md).
 
 ## Quick start
 
     uv run kaleido explore IMAGE                        # 12 numbered options on one contact sheet
     uv run kaleido still IMAGE --recipe out/explore/NAME/07.params.yaml --look slide -o bg.png
 
-First run compiles the numba kernels (a few seconds); later runs are cached. `uv run pytest` runs the
-tests (smoothness sweeps, workflow pieces). Everything under `out/`, `models/` and `.cache/` is git-ignored.
+First run compiles the numba kernels (a few seconds); later runs are cached. `uv run python -m pytest tests/`
+runs the tests (smoothness sweeps, workflow pieces, CPU/GPU parity). Install with
+`uv sync --extra gpu --extra models`: a bare `uv sync` removes the AI-model packages. Everything under `out/`, `models/` and `.cache/` is git-ignored.
 
 ## The workflow for slide backgrounds
 
@@ -158,6 +159,9 @@ share-alike); 1x-ArtClarity is WTFPL. Check before using output in TPL material.
     kaleido/cli.py          the command line
     batch.py, picks.yaml    explore many images / render the picks
     presets/, tests/
+    gpu/                    the live version: shader, kaleido-live, Vimix session, guide (docs/live/RUNNING.md)
+    tools/, chataigne/      the Chataigne control project, built over MCP, and its settings drop-in
+    patches/vimix/          the Vimix patch (mipmapped sRGB filter input)
 
 ## Known issues
 
@@ -169,8 +173,7 @@ share-alike); 1x-ArtClarity is WTFPL. Check before using output in TPL material.
 
 ## Next
 
-A video version: video in, video out, with parameters interpolated smoothly. The map is already a pure function of
-(parameters, time), every parameter is continuous (`tests/test_continuity.py` sweeps them and looks for jumps), and
-time is a noise coordinate, so nothing re-seeds. To do: a `sweep` command that renders a parameter sweep and
-reports smoothness, speed-integrated phases and spring smoothing for live control, a GLSL port of `mapping.py`
-for realtime on a GPU (with a CPU/GPU parity test), and a PyAV or ffmpeg frame pipe. Stills stay CPU-only.
+Done since this section was written: the GLSL port with CPU/GPU parity tests, the real-time runner,
+Vimix and Chataigne (see the top). Still open for the still renderer: a video version (video in, video
+out, with parameters interpolated smoothly) through a PyAV or ffmpeg frame pipe; the shader could
+render it, now that it matches the CPU.

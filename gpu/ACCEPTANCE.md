@@ -11,7 +11,7 @@ the Vimix runs described under G2. Criteria are from `docs/live/live-kaleido.md`
 |---|---|---|---|
 | **G1** one pass holds the look and the budget | ≤ 16.7 ms/frame at 1080p, `warp.oct` 3 | **6.9 ms** (footprint AA), 6.3 ms (no AA) | **pass** |
 | **G2** Vimix runs it at speed | ≥ 55 fps at 1080p, 18+ uniforms at 50 Hz for 60 s | **60.0 fps** throughout, 23 uniforms at 50 Hz (1,150 msg/s), 60 s, stock *and* patched Vimix; 0 rejected messages | **pass** |
-| **G3** the AA strategy survives | p99 ≤ 28/255, against the reference | stock Vimix p99 **19–21**, patched Vimix / kaleido-live p99 **3–7** (vs an 8× supersampled reference) | **pass** |
+| **G3** the AA strategy survives | p99 ≤ 28/255, against the reference | stock Vimix p99 **19–21**, patched Vimix / kaleido-live p99 **3–7** (vs an 8× supersampled reference), on the bars and the photo | **pass**; **fails on stock Vimix with the test card** (below) |
 
 Frame time, `uv run python -m gpu.bench --size 1920x1080 3840x2160` (median GPU time, ms; AA 0 none,
 1 mip LOD, 2 footprint taps):
@@ -31,6 +31,15 @@ by Vimix (captured with the patched `/vimix/output/capture`) and by the headless
 **0.00/255**, p99 **0**, max 11 (one edge pixel) — for both the stock and the patched variant. The
 harness *is* Vimix, as far as this shader can tell. That check found the one real host surprise:
 Vimix frame buffers are top-down (fragCoord y-down), the opposite of what the plan assumed.
+
+**Test card (added 2026-11-26, `gpu/testcard.py`).** Black-on-white labels on every cell are the harshest
+source yet. Patched Vimix and kaleido-live: p99 **14**, mean 0.9 (pass). **Stock Vimix: p99 54** (mean 4.2,
+better than the CPU renderer's 5.1), so G3 fails there: an 8-bit gamma-encoded texture filters text edges
+in gamma space. The only difference between that run and kaleido-live's is the sRGB texture, which
+isolates the cause; the patch fixes it. Geometry vs the CPU, blurred, at AA 2: p99 27 (limit 24, set on
+bars and photos; AA 1: 14). Both are strict `xfail`s in `tests/test_gpu_image.py`. The test card also
+found that `kaleido still` trimmed 3 px off every edge of every source; fixed in `crop_borders`. The
+still-vs-live comparison is in `docs/live/CONTROLS.md`.
 
 ## The eight properties
 
