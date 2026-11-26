@@ -87,7 +87,7 @@ def test_pickup_and_rings(tmp_path):
     assert out["after_preset"] == 10
     assert out["fader2"] == 0 and out["fader2_up"] == 0.9
     assert out["warp_amp"] == 0
-    assert out["rings"] == len(spec.CONTROLS) - 10  # 15 knobs; faders and crossfader have no rings
+    assert out["rings"] == len(spec.CONTROLS) - 9  # 16 knobs; the 9 faders have no rings
     assert out["styles"] == 16  # ring style for every knob, sent with the first update
     assert out["fold_rot_ring"] == round((90 + 180) / 360 * 127)
     assert out["quiet"] == 0 and out["own"] == 0

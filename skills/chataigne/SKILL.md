@@ -118,6 +118,9 @@ c.call("chataigne_save", {"path": "/abs/path/project.noisette"})
 - A script that sends feedback when it loads (LED rings, lights) sends it into nothing if the device
   connects later. Watch `local.parameters.isConnected.get()` in `update()` and resend when it turns
   true.
+- `chataigne_save` stores the **live** values of every variable, parameter and module value, for example
+  wherever someone left the faders. If the project is committed, check the diff before committing.
+  When only structure changed, keep the old starting values.
 - Chataigne saves script files with **CRLF** line endings. If you generate scripts, write CRLF, or each
   save produces a diff that touches every line.
 - Choose "human-readable" (uncompressed) project saving in the settings (`saveAndLoad` →

@@ -45,7 +45,6 @@ MAPS["apc40"][775] = ["core_radius", 0.0, 0.3, "lin", 6, 7, false];
 MAPS["apc40"][903] = ["safe_feather", 0.05, 0.8, "lin", 7, 7, false];
 MAPS["apc40"][1031] = ["view_logzoom", -1.5, 2.0, "lin", 8, 7, false];
 MAPS["apc40"][142] = ["fold_mix", 0.0, 1.0, "lin", 1, 14, false];
-MAPS["apc40"][143] = ["fold_cx", -1.0, 1.0, "lin", 1, 15, false];
 MAPS["apc40"][176] = ["fold_rot", -180.0, 180.0, "lin", 1, 48, true];
 MAPS["apc40"][177] = ["fold_cy", -0.6, 0.6, "lin", 1, 49, true];
 MAPS["apc40"][178] = ["warp_freq", 0.3, 4.0, "log", 1, 50, true];
@@ -61,6 +60,7 @@ MAPS["apc40"][147] = ["src_scale", 0.25, 3.0, "log", 1, 19, true];
 MAPS["apc40"][148] = ["src_ox", -1.0, 1.0, "lin", 1, 20, true];
 MAPS["apc40"][149] = ["src_oy", -1.0, 1.0, "lin", 1, 21, true];
 MAPS["apc40"][150] = ["src_rot", -180.0, 180.0, "lin", 1, 22, true];
+MAPS["apc40"][151] = ["fold_cx", -1.0, 1.0, "lin", 1, 23, true];
 SETUP["generic"] = [];
 SETUP["apc40"] = [[1, 56, 2], [1, 57, 2], [1, 58, 2], [1, 59, 2], [1, 60, 2], [1, 61, 2], [1, 62, 2], [1, 63, 2], [1, 24, 2], [1, 25, 2], [1, 26, 2], [1, 27, 2], [1, 28, 2], [1, 29, 2], [1, 30, 2], [1, 31, 2]];
 

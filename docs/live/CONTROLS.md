@@ -198,7 +198,7 @@ Rotates the source before it is folded (unlike fold_rot, the wedges stay put).
 ![src_rot](img/ctl_src_rot.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `fold_cx`  ·  CC 44  ·  APC40 crossfader  ·  -1 to 1
+### `fold_cx`  ·  CC 44  ·  APC40 device knob 8  ·  -1 to 1
 
 Moves the hub (the kaleidoscope's centre) left/right, in frame heights from the middle. Mouse-drag in kaleido-live; CC 44.
 

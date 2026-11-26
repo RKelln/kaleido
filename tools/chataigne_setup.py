@@ -51,13 +51,14 @@ APC40_FADERS = ["fold.n", "fold.soft", "warp.amp", "warp.speed", "wedge.scale", 
                 "view.logzoom"]
 APC40_TRACK_KNOBS = ["fold.rot", "fold.cy", "warp.freq", "warp.oct", "wedge.freq", "safe.wobble",
                      "safe.power", "live.mix_shape"]
-APC40_DEVICE_KNOBS = ["wedge.rot", "wedge.hue", "wedge.shift", "src.scale", "src.ox", "src.oy", "src.rot"]
+APC40_DEVICE_KNOBS = ["wedge.rot", "wedge.hue", "wedge.shift", "src.scale", "src.ox", "src.oy", "src.rot",
+                      "fold.cx"]  # hub x: was the crossfader (CC 15), which is dead on our unit
 
 
 def layouts() -> dict[str, list[tuple[int, int, spec.Control, bool]]]:
     B = spec.BY_NAME
     apc = [(ch + 1, 7, B[n], False) for ch, n in enumerate(APC40_FADERS)]  # track faders: CC 7, ch 1-8
-    apc += [(1, 14, B["live.mix"], False), (1, 15, B["fold.cx"], False)]  # master fader, crossfader
+    apc += [(1, 14, B["live.mix"], False)]  # master fader
     apc += [(1, 48 + i, B[n], True) for i, n in enumerate(APC40_TRACK_KNOBS)]  # knobs above the grid
     apc += [(1, 16 + i, B[n], True) for i, n in enumerate(APC40_DEVICE_KNOBS)]  # device knobs, bank 1
     return {"generic": [(0, cc, c, False) for cc, c in cc_table()], "apc40": apc}
