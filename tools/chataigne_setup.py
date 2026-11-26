@@ -53,7 +53,8 @@ APC40_TRACK_KNOBS = ["fold.rot", "fold.cy", "fold.cx", "warp.oct", "wedge.freq",
                      "safe.power"]  # knob 3, hub x, sits next to hub y. The crossfader is dead on our unit.
 APC40_DEVICE_KNOBS = ["wedge.rot", "wedge.hue", "wedge.shift", "src.scale", "src.ox", "src.oy", "src.rot",
                       "warp.freq"]
-APC40_SCENE_BUTTONS = "live.mix_shape"  # scene launch 1-5 (notes 82-86): one button per mix style 0-4
+APC40_SCENE_BUTTONS = "live.mix_shape"  # one button per mix style 0-5: scene launch 1-5, then stop all clips
+APC40_STYLE_NOTES = [82, 83, 84, 85, 86, 81]
 
 
 def layouts() -> dict[str, list[tuple[int, int, spec.Control, bool]]]:
@@ -69,14 +70,15 @@ def buttons() -> dict[str, list[tuple[int, int, spec.Control, float]]]:
     """A layout's buttons: (channel 1-16, note, control, value). Pressing the button sets the control to
     the value, and the button is lit while the control holds that value (a radio group)."""
     c = spec.BY_NAME[APC40_SCENE_BUTTONS]
-    return {"generic": [], "apc40": [(1, 82 + i, c, float(i)) for i in range(int(c.hi) + 1)]}
+    assert len(APC40_STYLE_NOTES) == int(c.hi) + 1
+    return {"generic": [], "apc40": [(1, n, c, float(i)) for i, n in enumerate(APC40_STYLE_NOTES)]}
 
 
 def apc40_place(glsl: str) -> str:
     """Where a control sits on the APC40 mkII, in words: "fader 1", "device knob 3", ..."""
     notes = [n for _, n, c, _ in buttons()["apc40"] if c.glsl == glsl]
     if notes:
-        return f"scene buttons {notes[0] - 81}–{notes[-1] - 81}"
+        return "scene buttons 1–5 and stop all clips"
     for ch, cc, c, _ in layouts()["apc40"]:
         if c.glsl == glsl:
             return {7: f"fader {ch}", 14: "master fader", 15: "crossfader"}.get(cc) or \

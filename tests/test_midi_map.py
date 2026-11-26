@@ -105,9 +105,9 @@ def test_pickup_and_rings(tmp_path):
     assert out["fold_rot_ring"] == round((90 + 180) / 360 * 127)
     assert out["quiet"] == 0 and out["own"] == 0
     assert json.loads(out["external"]) == [[1, 48, 0]]
-    assert json.loads(out["lights_all"]) == [[1, 82, 1], [1, 83, 0], [1, 84, 0], [1, 85, 0], [1, 86, 0]]
+    assert json.loads(out["lights_all"]) == [[1, 81, 0], [1, 82, 1], [1, 83, 0], [1, 84, 0], [1, 85, 0], [1, 86, 0]]
     assert out["shape"] == 2 and out["shape_release"] == 2
-    assert json.loads(out["lights_change"]) == [[1, 82, 0], [1, 83, 0], [1, 84, 1], [1, 85, 0], [1, 86, 0]]  # after a release: all
+    assert json.loads(out["lights_change"]) == [[1, 81, 0], [1, 82, 0], [1, 83, 0], [1, 84, 1], [1, 85, 0], [1, 86, 0]]  # after a release: all
     assert out["lights_quiet"] == 0
-    assert json.loads(out["lights_release"]) == [[1, 82, 0], [1, 83, 0], [1, 84, 1], [1, 85, 0], [1, 86, 0]]
+    assert json.loads(out["lights_release"]) == [[1, 81, 0], [1, 82, 0], [1, 83, 0], [1, 84, 1], [1, 85, 0], [1, 86, 0]]
     assert out["offline"] == 0 and out["reconnect"] == 16 + out["rings"]

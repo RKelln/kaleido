@@ -159,25 +159,32 @@ def test_mix_shape_one_keeps_the_zone():
     text = "#define KALEIDO_NO_MAIN\n" + gen_shader.shader(p, target="harness") + """
 void mainImage(out vec4 o, in vec2 fc) {
     KMap k = kaleido_map(fc, iResolution.xy, iChannelResolution[0].xy, iTime);
-    o = vec4(k_mix_weight(k, iResolution.x / iResolution.y, vec3(0.5)), k.m, 0.0, 1.0);
+    o = vec4(k_mix_weight(k, iResolution.x / iResolution.y, vec3(0.5), vec3(0.5)), k.m, 0.0, 1.0);
 }"""
     out = R.host().render(text, np.zeros((64, 64, 3), np.uint8), W, H, u, dtype="f4", components=4, mipmaps=False)
     w, m = out[..., 0], out[..., 1]
     assert w[m < 0.05].mean() > 0.9 and w[m > 0.95].mean() < 0.1
 
 
-def test_mix_shape_four_is_a_luma_key():
-    """mix_shape 4: the fold's black is see-through, its white covers the input, scaled by fold_mix."""
+def test_mix_shapes_four_and_five_combine_the_images():
+    """4: the input's black is see-through to the fold, its bright parts cover it. 5: the brighter image
+    wins each pixel. Both are scaled by fold_mix, and both keys are crisp (nothing half-way at the ends)."""
     p = R.params()
     text = "#define KALEIDO_NO_MAIN\n" + gen_shader.shader(p, target="harness") + """
 void mainImage(out vec4 o, in vec2 fc) {
     KMap k = kaleido_map(fc, iResolution.xy, iChannelResolution[0].xy, iTime);
     float a = iResolution.x / iResolution.y;
-    o = vec4(k_mix_weight(k, a, vec3(0.0)), k_mix_weight(k, a, vec3(0.25)), k_mix_weight(k, a, vec3(1.0)), 1.0);
+    vec3 dark = vec3(0.02), mid = vec3(0.5), bright = vec3(0.9);
+    o = vec4(k_mix_weight(k, a, mid, dark), k_mix_weight(k, a, mid, bright),   // fold mid over dark / bright input
+             k_mix_weight(k, a, bright, mid), k_mix_weight(k, a, dark, mid));  // fold brighter / darker
 }"""
-    for mix, want_white in ((1.0, 1.0), (0.5, 0.5)):
-        u = R.uniforms(p) | {"fold_mix": mix, "mix_shape": 4.0}
-        out = R.host().render(text, np.zeros((64, 64, 3), np.uint8), 32, 18, u, dtype="f4", components=4, mipmaps=False)
-        black, grey, white = out[..., 0], out[..., 1], out[..., 2]
-        assert np.allclose(black, 0.0) and np.allclose(white, want_white, atol=1e-5)
-        assert (0.0 < grey).all() and (grey < white).all()
+    for shape in (4.0, 5.0):
+        for mix in (1.0, 0.5):
+            u = R.uniforms(p) | {"fold_mix": mix, "mix_shape": shape}
+            out = R.host().render(text, np.zeros((64, 64, 3), np.uint8), 32, 18, u, dtype="f4", components=4,
+                                  mipmaps=False)
+            w = out.reshape(-1, 4).mean(0)
+            if shape == 4.0:
+                assert np.allclose(w[:2], [mix, 0.0], atol=1e-5)
+            else:
+                assert np.allclose(w[2:], [mix, 0.0], atol=1e-5)

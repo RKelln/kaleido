@@ -121,7 +121,7 @@ for Vimix or anything else.
 | **track faders** | fold_n | fold_soft | warp_amp | warp_speed | wedge_scale | core_radius | safe_feather | view_logzoom |
 
 **Master fader**: fold_mix (down is the original, up is the fold). The hub is knobs 2 (up and down) and
-3 (left and right). **Scene launch buttons 1–5** (the column right of the grid) pick mix_shape 0–4; the
+3 (left and right). **Scene launch buttons 1–5** (the column right of the grid) and **stop all clips** below them pick mix_shape 0–5; the
 lit one shows the current style. The crossfader is left free: it was going to be the hub's left and right,
 but on our unit it sends nothing.
 

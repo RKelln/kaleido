@@ -28,7 +28,7 @@ uniform float safe_feather = 0.4; // range [0.05 0.8]
 uniform float safe_wobble = 0.14; // range [0.0 0.4]
 uniform float core_radius = 0.1; // range [0.0 0.3]
 uniform float fold_mix = 1.0; // range [0.0 1.0]
-uniform float mix_shape = 0.0; // range [0.0 4.0]
+uniform float mix_shape = 0.0; // range [0.0 5.0]
 uniform float time_scale = 1.0;
 uniform float warp_phase = 0.0;
 // setup values, baked in
@@ -408,13 +408,17 @@ vec3 k_grade(vec3 rgb, float m, vec2 fragCoord, vec2 R) {
 
 // ------------------------------------------------------------------ the mix (docs/live/live-kaleido.md §6)
 // fold_mix: 1 = all fold, 0 = the untouched input. mix_shape (stepped): 0 flat, 1 the calm zone keeps
-// the photo longest, 2 the fold blooms out from the hub, 3 a wobbling wipe from the zone edge, 4 luma
-// key: the fold lies over the input and its dark parts are see-through (black shows the input, white
-// covers it), scaled by fold_mix. fold is the fold's display (sRGB) colour.
-float k_mix_weight(KMap k, float aspect, vec3 fold) {
+// the photo longest, 2 the fold blooms out from the hub, 3 a wobbling wipe from the zone edge.
+// 4 and 5 combine the two images instead of crossfading them, with crisp keys so little ends up
+// half-transparent (fold_mix scales the fold's share): 4 luma key, the input on top with its dark parts
+// see-through to the fold; 5 brighter wins, each pixel shows whichever image is brighter there.
+// fold and orig are display (sRGB) colours.
+float k_luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float k_mix_weight(KMap k, float aspect, vec3 fold, vec3 orig) {
     int shape = int(round(mix_shape));
     if (shape == 0) return fold_mix;
-    if (shape == 4) return fold_mix * k_smoothstep(0.04, 0.5, dot(fold, vec3(0.2126, 0.7152, 0.0722)));
+    if (shape == 4) return fold_mix * (1.0 - k_smoothstep(0.06, 0.2, k_luma(orig)));
+    if (shape == 5) return fold_mix * k_smoothstep(-0.03, 0.03, k_luma(fold) - k_luma(orig));
     float f = shape == 1 ? k.m
             : shape == 2 ? clamp(k.r_norm / (0.5 * sqrt(aspect * aspect + 1.0)), 0.0, 1.0)
             : clamp(1.0 - 0.5 * k.dbox, 0.0, 1.0);
@@ -437,6 +441,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 orig = texture(iChannel0, fragCoord / R).rgb;
     vec3 outc = linear_to_srgb(c);
     if (K_SRGB_TEXTURE) orig = linear_to_srgb(orig);
-    fragColor = vec4(mix(orig, outc, k_mix_weight(k, R.x / R.y, outc)), 1.0);
+    fragColor = vec4(mix(orig, outc, k_mix_weight(k, R.x / R.y, outc, orig)), 1.0);
 }
 #endif

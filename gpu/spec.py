@@ -55,7 +55,7 @@ GROUPS: dict[str, list[Control]] = {
     ],
     "E_mix": [
         Control("live.mix", 0.0, 1.0, "lin", 0.1, "1 = all fold, 0 = the untouched input"),
-        Control("live.mix_shape", 0.0, 4.0, "step", 0.0, "0 flat, 1 zone keeps photo, 2 bloom from hub, 3 wipe, 4 luma key (the fold's black is see-through)"),
+        Control("live.mix_shape", 0.0, 5.0, "step", 0.0, "0 flat, 1 zone keeps photo, 2 bloom from hub, 3 wipe, 4 luma key (the input's black shows the fold), 5 brighter wins"),
     ],
     "F_frame": [
         Control("view.logzoom", -1.5, 2.0, "lin", 0.3),
