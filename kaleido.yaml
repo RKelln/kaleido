@@ -1,0 +1,8 @@
+# Settings by image group. See kaleido/config.py for the format.
+groups:
+  # The experimance photos have straight roads and edges, so a strong warp reads as wobbly (2026-10-09).
+  # The ink images are fine at the normal values (warp.amp 0.1-0.5), so they have no entry.
+  - match: ["experimance_*"]
+    art:
+      sample:
+        warp.amp: [0.03, 0.12]

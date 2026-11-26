@@ -1,0 +1,26 @@
+# Picks from the explore contact sheets: explore folder name -> recipe numbers.
+# Render with:  uv run --extra models python batch.py finals picks.yaml   (existing finals are skipped)
+# Round 1 (2026-10-09)
+experimance_cross_1: [7]
+ink_02923_3666: [1, 2]
+ink_03889_2259: [1, 2, 3, 6, 7]
+# Round 2
+experimance_2_example1_4k: [1]
+experimance_2_example2_4k: [9]
+experimance_2_example3_4k: [7, 11]
+experimance_cross_1_centre_demo: [1, 2, 3]
+experimance_roundabout_1: [2, 4]
+green_roofs_1: [2, 4, 10]
+ink_02803_5385: [9, 11]
+ink_02816_3269: [4, 11]
+ink_02973_0847: [1]
+ink_02974_5720: [6]
+ink_03001_4625: [8]
+ink_03049_8454: [4]
+# Round 3
+ink_03060_0992: [1, 11]
+ink_03844_3483: [6]
+river_1: [5, 11]
+road_roots_1: [1]
+seaside_2: [6]
+seaside_3: [10]

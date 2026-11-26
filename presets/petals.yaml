@@ -1,0 +1,4 @@
+# Fewer, larger wedges that visibly differ from each other: flower / shell feel.
+fold: {n: 5.0, soft: 0.4}
+warp: {amp: 0.2, freq: 1.5}
+wedge: {rot: 9.0, scale: 0.10, hue: 12.0}

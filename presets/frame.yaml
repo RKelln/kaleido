@@ -1,0 +1,4 @@
+# Symmetry wraps around the text zone (frost growing in from its edge); the zone itself
+# becomes large, nearly solid shapes. Needs a calm zone (safe.area not none).
+fold: {mode: frame, n: 7.0}
+src: {ox: 0.3}
