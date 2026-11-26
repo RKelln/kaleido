@@ -2,7 +2,7 @@
 name: chataigne
 description: Drive Chataigne (Ben Kuperberg's show-control app) over its built-in MCP server. Use it to build or edit a project (.noisette): modules, custom variables, states and mappings, module scripts; to inspect or set values live; and to run Chataigne headless, without a window. Covers connecting, the browse, inspect and edit workflow, Chataigne's JavaScript module API, and the calls that crash it.
 license: MIT
-compatibility: Chataigne 1.10.5 betas (tested on 1.10.5b14, built 2026-11-19, Linux) with the MCP server on. Older releases have no MCP server; this server is new and undocumented upstream, and its tools may change between betas. Python 3.8+ for the scripts, standard library only. Any agent that can run shell commands can use it; no MCP client is needed.
+compatibility: Chataigne 1.10.5 or newer, with the MCP server on (added to juce_organicui on 2026-10-13; tested on 1.10.5b14 under Linux). Older releases have no MCP server. Upstream has not documented the server yet, so its tools may change between versions. Python 3.8+ for the scripts, standard library only. Any agent that can run shell commands can use it; no MCP client is needed.
 ---
 
 # Chataigne over MCP
