@@ -23,6 +23,8 @@ copies differ slightly, so it looks like frost or a flower instead of a mirror t
   - Each control is smoothed with its own time constant (in Chataigne, or in kaleido-live), so a coarse
     7-bit MIDI knob glides.
   - A dropped frame can't jolt the noise: the time step is capped.
+  - Faders pick up: after a preset moves a control, its fader does nothing until it reaches the current
+    value, and knobs with LED rings are sent the value, so nothing jumps on the first touch.
 - **No shimmer.** A kaleidoscope squeezes large parts of the source into a few pixels near the centre,
   which makes most kaleidoscope shaders sparkle and crawl. This one measures each pixel's footprint in the
   source and averages over it. It is checked against an 8× supersampled reference.
@@ -37,8 +39,8 @@ copies differ slightly, so it looks like frost or a flower instead of a mirror t
   GLSL and Python produce the same field, and the same seed always gives the same picture.
 - **Fits a real rig.** It runs in stock Vimix as a custom filter, with its controls appearing as
   sliders, at 60 fps with 23 controls changing 50 times a second each. The Chataigne project is generated
-  from one control list (`gpu/spec.py`), so MIDI CC 21–45 work without MIDI learn. Edit the shader while
-  kaleido-live runs and it reloads.
+  from one control list (`gpu/spec.py`) and needs no MIDI learn: it has a layout for the AKAI APC40
+  mkII and a generic one on CC 21–45. Edit the shader while kaleido-live runs and it reloads.
 
 ## Install
 

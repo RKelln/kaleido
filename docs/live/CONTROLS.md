@@ -16,27 +16,27 @@ made so you can see where every piece of the picture came from (`uv run python -
 
 How to drive them: over OSC, `/vimix/kaleido/uniform sf <name> <value>` to Vimix (port 7000) or
 kaleido-live (9000), or `/kaleido/<name> <value>` to kaleido-live alone; from MIDI through Chataigne, on
-the CC numbers below (see [RUNNING.md](RUNNING.md)). In kaleido-live the mouse moves the hub (drag),
+the CC numbers below, or the AKAI APC40 mkII positions (see [RUNNING.md](RUNNING.md)). In kaleido-live the mouse moves the hub (drag),
 right-click recentres it, the scroll wheel zooms, and C makes the hub follow the cursor.
 
 
 ## Fold
 
-### `fold_n`  ·  CC 21  ·  2 to 12
+### `fold_n`  ·  CC 21  ·  APC40 fader 1  ·  2 to 12
 
 How many wedges. Fractional values add one squeezed wedge (5.5 = five full wedges and a thin one), so sweeping it changes density without ghosting. It is smoothed hard (1.5 s): fast sweeps strobe.
 
 ![fold_n](img/ctl_fold_n.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `fold_rot`  ·  CC 22  ·  -180 to 180
+### `fold_rot`  ·  CC 22  ·  APC40 knob 1  ·  -180 to 180
 
 Turns the whole fold about the hub, in degrees.
 
 ![fold_rot](img/ctl_fold_rot.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `fold_soft`  ·  CC 23  ·  0 to 0.9
+### `fold_soft`  ·  CC 23  ·  APC40 fader 2  ·  0 to 0.9
 
 Rounds the creases. 0 is a hard mirror line; higher values bend the image smoothly across the seam.
 
@@ -46,28 +46,28 @@ Rounds the creases. 0 is a hard mirror line; higher values bend the image smooth
 
 ## Warp (the imperfection)
 
-### `warp_amp`  ·  CC 24  ·  0 to 3
+### `warp_amp`  ·  CC 24  ·  APC40 fader 3  ·  0 to 3
 
 How far the curl-noise warp bends everything (watch the diagonals and the grid lines).
 
 ![warp_amp](img/ctl_warp_amp.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `warp_freq`  ·  CC 25  ·  0.3 to 4 (log knob)
+### `warp_freq`  ·  CC 25  ·  APC40 knob 3  ·  0.3 to 4 (log knob)
 
 Size of the bends: low = broad sweeps, high = fine ripples.
 
 ![warp_freq](img/ctl_warp_freq.jpg)
 <sub>Baseline: clean, plus warp_amp 0.6.</sub>
 
-### `warp_speed`  ·  CC 26  ·  0 to 1
+### `warp_speed`  ·  CC 26  ·  APC40 fader 4  ·  0 to 1
 
 How fast the warp moves, in noise units per second; here, the frame after 4 s. Chataigne never sends it directly: it integrates it into warp_phase, so changing speed never makes the image jump.
 
 ![warp_speed](img/ctl_warp_speed.jpg)
 <sub>Baseline: clean, plus warp_amp 0.6.</sub>
 
-### `warp_oct`  ·  CC 27  ·  1 to 4
+### `warp_oct`  ·  CC 27  ·  APC40 knob 4  ·  1 to 4
 
 Detail layers in the warp: 1 is smooth, 4 adds small wiggles. Costs GPU time.
 
@@ -77,35 +77,35 @@ Detail layers in the warp: 1 is smooth, 4 adds small wiggles. Costs GPU time.
 
 ## Per-wedge drift
 
-### `wedge_rot`  ·  CC 28  ·  0 to 12
+### `wedge_rot`  ·  CC 28  ·  APC40 device knob 1  ·  0 to 12
 
 Each wedge turns a little differently (degrees), so the copies stop matching exactly.
 
 ![wedge_rot](img/ctl_wedge_rot.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `wedge_scale`  ·  CC 29  ·  0 to 0.2
+### `wedge_scale`  ·  CC 29  ·  APC40 fader 5  ·  0 to 0.2
 
 Each wedge is zoomed slightly differently.
 
 ![wedge_scale](img/ctl_wedge_scale.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `wedge_hue`  ·  CC 30  ·  0 to 30
+### `wedge_hue`  ·  CC 30  ·  APC40 device knob 2  ·  0 to 30
 
 Each wedge is tinted slightly differently (degrees of hue).
 
 ![wedge_hue](img/ctl_wedge_hue.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `wedge_shift`  ·  CC 31  ·  0 to 0.3
+### `wedge_shift`  ·  CC 31  ·  APC40 device knob 3  ·  0 to 0.3
 
 Each wedge shows a slightly different patch of the source.
 
 ![wedge_shift](img/ctl_wedge_shift.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `wedge_freq`  ·  CC 32  ·  0.1 to 3 (log knob)
+### `wedge_freq`  ·  CC 32  ·  APC40 knob 5  ·  0.1 to 3 (log knob)
 
 How quickly the drift changes from wedge to wedge: low = neighbours alike, high = every wedge different.
 
@@ -115,28 +115,28 @@ How quickly the drift changes from wedge to wedge: low = neighbours alike, high 
 
 ## Calm zone and core
 
-### `safe_wobble`  ·  CC 33  ·  0 to 0.4
+### `safe_wobble`  ·  CC 33  ·  APC40 knob 6  ·  0 to 0.4
 
 The calm zone (a quiet area for text; here the left half) is a noisy rounded rectangle. This is how ragged its edge is. In the art look the zone only simplifies the pattern, which is hard to see on a test card, so these strips show the zone through mix_shape 1.
 
 ![safe_wobble](img/ctl_safe_wobble.jpg)
 <sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 1 so the calm zone shows as the area where the original card comes through.</sub>
 
-### `safe_feather`  ·  CC 34  ·  0.05 to 0.8
+### `safe_feather`  ·  CC 34  ·  APC40 fader 7  ·  0.05 to 0.8
 
 How gradually the pattern thins out into the calm zone.
 
 ![safe_feather](img/ctl_safe_feather.jpg)
 <sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 1 so the calm zone shows as the area where the original card comes through.</sub>
 
-### `safe_power`  ·  CC 35  ·  2 to 8 (log knob)
+### `safe_power`  ·  CC 35  ·  APC40 knob 7  ·  2 to 8 (log knob)
 
 The zone's shape: 2 is an ellipse, 8 is nearly a rectangle.
 
 ![safe_power](img/ctl_safe_power.jpg)
 <sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 1 so the calm zone shows as the area where the original card comes through.</sub>
 
-### `core_radius`  ·  CC 36  ·  0 to 0.3
+### `core_radius`  ·  CC 36  ·  APC40 fader 6  ·  0 to 0.3
 
 A disc at the hub showing the source unfolded, so the wedges never pinch to a point.
 
@@ -146,14 +146,14 @@ A disc at the hub showing the source unfolded, so the wedges never pinch to a po
 
 ## Mix with the original
 
-### `fold_mix`  ·  CC 37  ·  0 to 1
+### `fold_mix`  ·  CC 37  ·  APC40 master fader  ·  0 to 1
 
 Fold against the untouched input: 0 = the input, 1 = all fold.
 
 ![fold_mix](img/ctl_fold_mix.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `mix_shape`  ·  CC 38  ·  0 to 3 (whole steps)
+### `mix_shape`  ·  CC 38  ·  APC40 knob 8  ·  0 to 3 (whole steps)
 
 How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 the calm zone keeps the photo longest, 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone edge.
 
@@ -163,49 +163,49 @@ How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 the calm zone ke
 
 ## Framing and the hub
 
-### `view_logzoom`  ·  CC 39  ·  -1.5 to 2
+### `view_logzoom`  ·  CC 39  ·  APC40 fader 8  ·  -1.5 to 2
 
 Zooms the view (log scale): negative zooms out, positive zooms in.
 
 ![view_logzoom](img/ctl_view_logzoom.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `src_scale`  ·  CC 40  ·  0.25 to 3 (log knob)
+### `src_scale`  ·  CC 40  ·  APC40 device knob 4  ·  0.25 to 3 (log knob)
 
 How much of the source each wedge shows: bigger shows more of it.
 
 ![src_scale](img/ctl_src_scale.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `src_ox`  ·  CC 41  ·  -1 to 1
+### `src_ox`  ·  CC 41  ·  APC40 device knob 5  ·  -1 to 1
 
 Slides which part of the source is folded, left/right.
 
 ![src_ox](img/ctl_src_ox.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `src_oy`  ·  CC 42  ·  -1 to 1
+### `src_oy`  ·  CC 42  ·  APC40 device knob 6  ·  -1 to 1
 
 Slides which part of the source is folded, up/down.
 
 ![src_oy](img/ctl_src_oy.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `src_rot`  ·  CC 43  ·  -180 to 180
+### `src_rot`  ·  CC 43  ·  APC40 device knob 7  ·  -180 to 180
 
 Rotates the source before it is folded (unlike fold_rot, the wedges stay put).
 
 ![src_rot](img/ctl_src_rot.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `fold_cx`  ·  CC 44  ·  -1 to 1
+### `fold_cx`  ·  CC 44  ·  APC40 crossfader  ·  -1 to 1
 
 Moves the hub (the kaleidoscope's centre) left/right, in frame heights from the middle. Mouse-drag in kaleido-live; CC 44.
 
 ![fold_cx](img/ctl_fold_cx.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `fold_cy`  ·  CC 45  ·  -0.6 to 0.6
+### `fold_cy`  ·  CC 45  ·  APC40 knob 2  ·  -0.6 to 0.6
 
 Moves the hub up/down (positive = down). CC 45.
 

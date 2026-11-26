@@ -29,6 +29,8 @@ IMG = ROOT / "docs" / "live" / "img"
 TILE = (480, 270)
 RENDER = (960, 540)  # rendered at 2x, then downsized: the guide shows the shader, not its aliasing
 CC = {c.glsl: 21 + i for i, c in enumerate(spec.CONTROLS)}
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from chataigne_setup import apc40_place  # noqa: E402
 
 # Baselines. "clean": one centred fold with nothing else, so each control's effect is alone on screen.
 CLEAN_SETS = ["safe.area=none", "fold.cx=0", "fold.cy=0", "src.ox=0", "warp.amp=0", "wedge.rot=0",
@@ -167,7 +169,7 @@ def build(photo: str | None = None) -> None:
         tiles = [_label(r.tile(s.base, s.extra | {s.glsl: float(v)}, s.time), f"{s.glsl} = {_fmt(v)}") for v in s.values]
         save(IMG / f"ctl_{s.glsl}.jpg", np.hstack(tiles))
         base_note = BASELINES[s.base][0] + (", " + ", ".join(f"{k} {_fmt(v)}" for k, v in s.extra.items()) if s.extra else "")
-        md.append(f"### `{s.glsl}`  ·  CC {CC[s.glsl]}  ·  {_fmt(ctl.lo)} to {_fmt(ctl.hi)}"
+        md.append(f"### `{s.glsl}`  ·  CC {CC[s.glsl]}  ·  APC40 {apc40_place(s.glsl)}  ·  {_fmt(ctl.lo)} to {_fmt(ctl.hi)}"
                   f"{' (log knob)' if ctl.curve == 'log' else ' (whole steps)' if ctl.curve == 'step' else ''}\n\n"
                   f"{s.text}\n\n![{s.glsl}](img/ctl_{s.glsl}.jpg)\n<sub>Baseline: {base_note}.</sub>\n")
     md.append(still_vs_live(r))
@@ -246,7 +248,7 @@ made so you can see where every piece of the picture came from (`uv run python -
 
 How to drive them: over OSC, `/vimix/kaleido/uniform sf <name> <value>` to Vimix (port 7000) or
 kaleido-live (9000), or `/kaleido/<name> <value>` to kaleido-live alone; from MIDI through Chataigne, on
-the CC numbers below (see [RUNNING.md](RUNNING.md)). In kaleido-live the mouse moves the hub (drag),
+the CC numbers below, or the AKAI APC40 mkII positions (see [RUNNING.md](RUNNING.md)). In kaleido-live the mouse moves the hub (drag),
 right-click recentres it, the scroll wheel zooms, and C makes the hub follow the cursor.
 """
 

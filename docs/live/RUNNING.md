@@ -98,12 +98,32 @@ replaces the open project and saves `chataigne/kaleido.noisette`). It contains:
   them in the inspector (or put them on a dashboard).
 - **States → Live** — one mapping per control: variable → Smooth (time constant from the spec,
   e.g. 1.5 s on `fold_n`, so it glides instead of strobing) → `/vimix/kaleido/uniform s <name> f <value>`.
-- **controller** (MIDI) — pick your device in the module's Devices. Its script `midi_map.js` maps
-  **CC 21, 22, …** to the controls in spec order (table below), with log curves for sizes and integer
-  steps for `mix_shape`. No MIDI learn needed. Change the CC numbers by editing `CC_START` in
-  `tools/chataigne_setup.py` and re-running it.
+- **controller** (MIDI) — pick your device in the module's Devices. Its script `midi_map.js` maps the
+  controller with no MIDI learn, using log curves for sizes and integer steps for `mix_shape`. Pick the
+  layout in the script's parameters: **AKAI APC40 mkII** (the default, below) or **Generic**, which
+  maps CC 21, 22, … on any channel to the controls in spec order (second table). To change a layout,
+  edit `layouts()` in `tools/chataigne_setup.py` and re-run it.
+- **Pickup**, on by default in the script's parameters. When a preset or the on-screen surface moves a
+  variable, its fader does nothing until you bring it to the current value, so the picture never jumps
+  on the first touch. Knobs with LED rings (the APC40's) are sent the value instead, so they already
+  hold it.
 - `osc_warp.js` integrates `warp_speed` into `warp_phase` at 50 Hz, so changing the speed bends the
   motion instead of jumping it (the shader alone cannot integrate).
+
+**AKAI APC40 mkII**, in its power-on generic mode. All 25 controls are on its faders and knobs; the
+buttons, the cue knob and device-knob banks 2–8 (press a track select button to change bank) stay free
+for Vimix or anything else.
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| **knobs above the grid** | fold_rot | fold_cy | warp_freq | warp_oct | wedge_freq | safe_wobble | safe_power | mix_shape |
+| **device knobs** (bank 1) | wedge_rot | wedge_hue | wedge_shift | src_scale | src_ox | src_oy | src_rot | — |
+| **track faders** | fold_n | fold_soft | warp_amp | warp_speed | wedge_scale | core_radius | safe_feather | view_logzoom |
+
+**Master fader**: fold_mix (down is the original, up is the fold). **Crossfader**: fold_cx, the hub
+left and right.
+
+**Generic**, CC numbers on any channel:
 
 | CC | control | range | | CC | control | range |
 |---|---|---|---|---|---|---|
