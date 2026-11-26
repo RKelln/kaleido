@@ -20,10 +20,18 @@ uv run kaleido-live clip.mp4 --fullscreen -p frost --look art
 ```
 
 Keys: **Esc/Q** quit, **F** fullscreen, **Space** pause, **M** fold ↔ original, **0–3** mix shape,
-**[ ]** fold count −/+1, **R** reset, **S** save a PNG, **H** print the current values.
+**[ ]** fold count −/+1, **R** reset, **S** save a PNG (into the current folder), **H** print the current
+values, **C** the hub follows the mouse (toggle).
+
+Mouse: **drag** with the left button to move the kaleidoscope's centre (the hub), **right-click** to put
+it back in the middle, **scroll** to zoom. The hub is the `fold_cx` / `fold_cy` controls (frame heights
+from the centre, y down), so anything can drive it: CC 44/45, an XY pad in TouchOSC or Open Stage
+Control sending `/kaleido/fold_cx` and `/kaleido/fold_cy`, or Chataigne. In Vimix the mouse does not
+reach the shader; drive the hub over OSC (`/vimix/kaleido/uniform sf fold_cx 0.3`).
 
 It listens for OSC on UDP 9000: `/kaleido/<name> f` (e.g. `/kaleido/fold_n 7.2`), Vimix's own form
-`/vimix/<anything>/uniform sf <name> <value>`, `/kaleido/reset`, `/kaleido/snap [path]`. It smooths every
+`/vimix/<anything>/uniform sf <name> <value>`, `/kaleido/reset`, `/kaleido/snap [path]`,
+`/kaleido/fullscreen` (toggle). It smooths every
 control itself (time constants in `gpu/spec.py`); when Chataigne drives it, add `--smooth 0`, since
 Chataigne already smooths. Edit `gpu/kaleido.glsl` while it runs and it reloads.
 
@@ -115,12 +123,21 @@ replaces the open project and saves `chataigne/kaleido.noisette`). It contains:
 Verified end to end on this machine: a CC sent through ALSA's Midi Through → Chataigne → OSC → both
 hosts. For a show: open the saved project, turn the MCP listener off (MCP Connections panel).
 
+**Settings drop-in.** `uv run python tools/chataigne_settings.py` (with Chataigne closed) writes a
+known-good `~/.Chataigne/Chataigne.settings`, backing up the old one to `.bak`: MCP listener on at
+127.0.0.1:42002, reopen `chataigne/kaleido.noisette` on start, no update/help downloads (venue-safe
+offline), uncompressed `.noisette` so git diffs are readable. `--no-mcp` for a show. A copy without the
+machine-specific project path is `chataigne/Chataigne.settings`: copy it to `~/.Chataigne/` by hand on
+another machine. MCP clients and tokens live separately in `~/.config/Chataigne/MCP/clients.json`, which
+neither touches. Chataigne rewrites the settings file from memory when it quits cleanly, so install it
+while Chataigne is closed.
+
 **Known issue:** Chataigne's GUI is very laggy on this machine (seconds per click) while its engine is
 fine — MIDI→OSC runs at full rate. It is not CPU (Chataigne idles near 0%) and `-forceGL` did not help.
 Things to try, one restart each: `NO_AT_BRIDGE=1 chataigne` (accessibility bus), then
 `GDK_SCALE=1 chataigne`, then a build from `~/src/Chataigne` against the system libraries. It also
-crashed once while its project was being rebuilt over MCP; the MCP listener setting is now in
-`~/.Chataigne/Chataigne.settings`, so it comes back on after a restart.
+crashed once while its project was being rebuilt over MCP; after a crash, reinstall the settings with
+the drop-in above.
 
 ## Files
 
@@ -135,4 +152,5 @@ crashed once while its project was being rebuilt over MCP; the MCP listener sett
 | `gpu/osc_drive.py` | controller stand-in (sweeps, or `--set fold_n=7`) |
 | `gpu/bench.py` | frame times |
 | `tools/chataigne_setup.py`, `tools/chataigne_mcp.py` | builds the Chataigne project over MCP |
+| `tools/chataigne_settings.py`, `chataigne/Chataigne.settings` | the Chataigne settings drop-in |
 | `patches/vimix/` | the Vimix patch |

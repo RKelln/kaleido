@@ -6,3 +6,4 @@ __pycache__/
 models/
 .cache/
 chataigne/*_autosave/
+kaleido_live_*.png

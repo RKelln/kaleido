@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<PROPERTIES>
+  <VALUE name="globalSettings" val="{&quot;containers&quot;: {&quot;mcp&quot;: {&quot;parameters&quot;: [{&quot;value&quot;: true, &quot;controlAddress&quot;: &quot;/enabled&quot;}, {&quot;value&quot;: 42002, &quot;controlAddress&quot;: &quot;/port&quot;}]}, &quot;startupAndUpdate&quot;: {&quot;parameters&quot;: [{&quot;value&quot;: false, &quot;controlAddress&quot;: &quot;/checkUpdatesOnStartup&quot;}, {&quot;value&quot;: false, &quot;controlAddress&quot;: &quot;/updateHelpOnStartup&quot;}, {&quot;value&quot;: false, &quot;controlAddress&quot;: &quot;/loadLastNoisetteOnStartup&quot;}]}, &quot;saveAndLoad&quot;: {&quot;parameters&quot;: [{&quot;value&quot;: false, &quot;controlAddress&quot;: &quot;/compressFile&quot;}, {&quot;value&quot;: true, &quot;controlAddress&quot;: &quot;/enableAuto_save&quot;}]}}}"/>
+</PROPERTIES>

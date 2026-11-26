@@ -94,6 +94,9 @@ def glsl_name(name: str) -> str:
     return GLSL_ALIASES.get(name, name.replace(".", "_"))
 
 
+BY_GLSL = {c.glsl: c for c in CONTROLS}  # by the shader uniform name, e.g. "fold_cx"
+
+
 def float_params() -> list[str]:
     """Every scalar the shader declares, uniform or const, in a stable order."""
     names = [n for n in pm.NAMES if n not in DERIVED] + EXTRA_FLOATS + list(LIVE_DEFAULTS)

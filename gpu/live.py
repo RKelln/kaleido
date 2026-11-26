@@ -17,8 +17,10 @@ OSC in (UDP, default port 9000), any of:
                                                      Chataigne project can drive either host
   /kaleido/reset               controls back to the preset
   /kaleido/snap [path]         save the next frame as a PNG
+  /kaleido/fullscreen          toggle fullscreen
 Keys: Esc/Q quit, F fullscreen, Space pause, M fold<->original, 0-3 mix shape, R reset,
-      S save a PNG, [ ] fold.n -/+ 1, H print the current values.
+      S save a PNG, [ ] fold.n -/+ 1, H print the current values, C hub follows the mouse.
+Mouse: drag (left button) moves the hub, right click recentres it, scroll zooms.
 """
 
 from __future__ import annotations
@@ -141,6 +143,7 @@ class Controls:
         self.tau = {c.glsl: c.smooth * smooth_scale for c in spec.CONTROLS}
         self.lock = threading.Lock()
         self.phase = 0.0  # integrated warp.speed
+        self.fullscreen = False  # set by /kaleido/fullscreen (a toggle request)
         self.snap = False  # set by /kaleido/snap [path]
 
     def set(self, name: str, v: float) -> bool:
@@ -178,6 +181,8 @@ def start_osc(controls: Controls, port: int, verbose: bool):
         name = addr.rsplit("/", 1)[-1]
         if name == "reset":
             controls.reset()
+        elif name == "fullscreen":
+            controls.fullscreen = True  # a toggle; done on the window thread
         elif name == "snap":
             controls.snap = args[0] if args and isinstance(args[0], str) else True
         elif args and not controls.set(name, args[0]) and verbose:
@@ -262,7 +267,54 @@ def main(argv=None) -> None:
     vbo = ctx.buffer(np.array([-1, -1, 3, -1, -1, 3], dtype="f4").tobytes())
     vao = ctx.vertex_array(prog, [(vbo, "2f", "in_pos")])
     tex = None
-    state = {"fullscreen": bool(mon), "windowed": (100, 100, ww, wh), "saved_mix": 1.0, "snap": False}
+    state = {"fullscreen": bool(mon), "windowed": (100, 100, ww, wh), "saved_mix": 1.0, "snap": False,
+             "follow": False, "drag": False}
+
+    def hub_to(w, mx, my):
+        """Put the fold's hub under the cursor. fold_cx/fold_cy are in frame heights from the frame
+        centre, y down (the shader's convention), so window coordinates map straight across."""
+        ww_, wh_ = glfw.get_window_size(w)
+        if wh_ <= 0:
+            return
+        for name, v in (("fold_cx", (mx - 0.5 * ww_) / wh_), ("fold_cy", (my - 0.5 * wh_) / wh_)):
+            c = spec.BY_GLSL[name]
+            controls.set(name, min(max(v, c.lo), c.hi))
+
+    def on_mouse(w, button, action, mods):
+        if button == glfw.MOUSE_BUTTON_LEFT:
+            state["drag"] = action == glfw.PRESS
+            if state["drag"]:
+                hub_to(w, *glfw.get_cursor_pos(w))
+        elif button == glfw.MOUSE_BUTTON_RIGHT and action == glfw.PRESS:
+            controls.set("fold_cx", 0.0)
+            controls.set("fold_cy", 0.0)
+
+    def on_cursor(w, mx, my):
+        if state["drag"] or state["follow"]:
+            hub_to(w, mx, my)
+
+    def on_scroll(w, dx, dy):
+        c = spec.BY_GLSL["view_logzoom"]
+        controls.set("view_logzoom", min(max(controls.target["view_logzoom"] + 0.1 * dy, c.lo), c.hi))
+
+    glfw.set_mouse_button_callback(win, on_mouse)
+    glfw.set_cursor_pos_callback(win, on_cursor)
+    glfw.set_scroll_callback(win, on_scroll)
+
+    def toggle_fullscreen(w):
+        if state["fullscreen"]:
+            x, y, w_, h_ = state["windowed"]
+            glfw.set_window_monitor(w, None, x, y, w_, h_, 0)
+        else:
+            x, y = 100, 100
+            if glfw.get_platform() != glfw.PLATFORM_WAYLAND:  # Wayland has no window positions
+                x, y = glfw.get_window_pos(w)
+            state["windowed"] = (x, y, *glfw.get_window_size(w))
+            ms = glfw.get_monitors()
+            m = ms[min(a.monitor, len(ms) - 1)]
+            vm = glfw.get_video_mode(m)
+            glfw.set_window_monitor(w, m, 0, 0, vm.size.width, vm.size.height, vm.refresh_rate)
+        state["fullscreen"] = not state["fullscreen"]
 
     def on_key(w, key, sc, action, mods):
         if action != glfw.PRESS:
@@ -284,19 +336,13 @@ def main(argv=None) -> None:
             controls.set("fold_n", max(2.0, round(controls.target["fold_n"]) - 1))
         elif key == glfw.KEY_RIGHT_BRACKET:
             controls.set("fold_n", min(12.0, round(controls.target["fold_n"]) + 1))
+        elif key == glfw.KEY_C:
+            state["follow"] = not state["follow"]
+            print(f"hub follows the mouse: {'on' if state['follow'] else 'off'}", file=sys.stderr)
         elif key == glfw.KEY_H:
             print({k: round(v, 4) for k, v in controls.target.items()})
         elif key == glfw.KEY_F:
-            if state["fullscreen"]:
-                x, y, w_, h_ = state["windowed"]
-                glfw.set_window_monitor(w, None, x, y, w_, h_, 0)
-            else:
-                x, y = glfw.get_window_pos(w)
-                state["windowed"] = (x, y, *glfw.get_window_size(w))
-                m = glfw.get_primary_monitor()
-                vm = glfw.get_video_mode(m)
-                glfw.set_window_monitor(w, m, 0, 0, vm.size.width, vm.size.height, vm.refresh_rate)
-            state["fullscreen"] = not state["fullscreen"]
+            toggle_fullscreen(w)
 
     glfw.set_key_callback(win, on_key)
     print(f"kaleido live: OSC on udp/{a.port}  ({ctx.info['GL_RENDERER']})", file=sys.stderr)
@@ -355,10 +401,13 @@ def main(argv=None) -> None:
             with query:
                 vao.render(moderngl.TRIANGLES)
             gpu_ms = 0.9 * gpu_ms + 0.1 * query.elapsed / 1e6 if frames > 2 else query.elapsed / 1e6
+            if controls.fullscreen:
+                controls.fullscreen = False
+                toggle_fullscreen(win)
             if state["snap"] or controls.snap:
                 req = controls.snap
                 state["snap"] = controls.snap = False
-                img = np.frombuffer(ctx.screen.read(components=3, alignment=1), np.uint8).reshape(fh, fw, 3)[::-1]
+                img = np.frombuffer(ctx.screen.read(viewport=(0, 0, fw, fh), components=3, alignment=1), np.uint8).reshape(fh, fw, 3)[::-1]
                 out = Path(req if isinstance(req, str) else f"kaleido_live_{time.strftime('%Y%m%d_%H%M%S')}.png")
                 cv2.imwrite(str(out), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
                 print(f"saved {out}", file=sys.stderr)
