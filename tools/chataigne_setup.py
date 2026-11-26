@@ -46,12 +46,11 @@ def cc_table() -> list[tuple[int, spec.Control]]:
 
 # A layout: (channel 1-16, or 0 for any; CC number; control; ring) for each control. ring True: the device
 # shows the value on an LED ring and takes the value back (the APC40's knobs), so the script sends it
-# whenever the variable changes from elsewhere and the knob never jumps. ring "rel": an endless encoder
-# that sends steps (1-63 up, 65-127 down; the APC40's cue knob), so it never needs pickup.
+# whenever the variable changes from elsewhere and the knob never jumps.
 APC40_FADERS = ["fold.n", "fold.soft", "warp.amp", "warp.speed", "wedge.scale", "core.radius", "safe.feather",
                 "view.logzoom"]
 APC40_TRACK_KNOBS = ["fold.rot", "fold.cy", "fold.cx", "warp.oct", "wedge.freq", "safe.wobble",
-                     "safe.power"]  # knob 3, hub x, sits next to hub y. The crossfader is dead on our unit.
+                     "safe.power", "live.mix_key"]  # knob 3, hub x, sits next to hub y. The crossfader is dead on our unit.
 APC40_DEVICE_KNOBS = ["wedge.rot", "wedge.hue", "wedge.shift", "src.scale", "src.ox", "src.oy", "src.rot",
                       "warp.freq"]
 APC40_SCENE_BUTTONS = "live.mix_shape"  # one button per mix style 0-5: scene launch 1-5, then stop all clips
@@ -63,7 +62,6 @@ def layouts() -> dict[str, list[tuple[int, int, spec.Control, bool]]]:
     B = spec.BY_NAME
     apc = [(ch + 1, 7, B[n], False) for ch, n in enumerate(APC40_FADERS)]  # track faders: CC 7, ch 1-8
     apc += [(1, 14, B["live.mix"], False)]  # master fader
-    apc += [(1, 47, B["live.mix_key"], "rel")]  # cue level knob: relative (1-63 up, 65-127 down)
     apc += [(1, 48 + i, B[n], True) for i, n in enumerate(APC40_TRACK_KNOBS)]  # knobs above the grid
     apc += [(1, 16 + i, B[n], True) for i, n in enumerate(APC40_DEVICE_KNOBS)]  # device knobs, bank 1
     return {"generic": [(0, cc, c, False) for cc, c in cc_table()], "apc40": apc}
@@ -84,7 +82,7 @@ def apc40_place(glsl: str) -> str:
         return "scene buttons 1–5 and stop all clips (style 6: key 6 only)"
     for ch, cc, c, _ in layouts()["apc40"]:
         if c.glsl == glsl:
-            return {7: f"fader {ch}", 14: "master fader", 15: "crossfader", 47: "cue level knob"}.get(cc) or \
+            return {7: f"fader {ch}", 14: "master fader", 15: "crossfader"}.get(cc) or \
                 (f"knob {cc - 47}" if cc >= 48 else f"device knob {cc - 15}")
     raise KeyError(glsl)
 
@@ -103,7 +101,7 @@ def midi_script(default: str = "generic") -> str:
     rows = []
     for name, table in layouts().items():
         rows.append(f'MAPS["{name}"] = [];')
-        rows += [f'MAPS["{name}"][{ch * 128 + cc}] = ["{c.glsl}", {c.lo!r}, {c.hi!r}, "{c.curve}", {ch}, {cc}, {json.dumps(ring)}];'
+        rows += [f'MAPS["{name}"][{ch * 128 + cc}] = ["{c.glsl}", {c.lo!r}, {c.hi!r}, "{c.curve}", {ch}, {cc}, {str(ring).lower()}];'
                  for ch, cc, c, ring in table]
     for name, table in buttons().items():
         rows.append(f'BUTTONS["{name}"] = [];')
@@ -155,12 +153,6 @@ function ccEvent(channel, number, value) {{
     if (!m) {{ key = number; m = map[key]; }}
     if (!m) return;
     var p = param(m);
-    if (m[6] === "rel") {{  // endless encoder: one step is 1/127 of the range
-        var step = value < 64 ? value : value - 128;
-        sent[key] = Math.max(m[1], Math.min(m[2], p.get() + step * (m[2] - m[1]) / 127));
-        p.set(sent[key]);
-        return;
-    }}
     var v = toValue(m, value);
     if (caught[key] && Math.abs(p.get() - sent[key]) > tol(m)) caught[key] = false;  // moved elsewhere
     if (pickupParam.get() && !caught[key]) {{
@@ -202,7 +194,7 @@ function update(dt) {{
     if (all) for (var i = 0; i < SETUP[name].length; i++) local.sendCC(SETUP[name][i][0], SETUP[name][i][1], SETUP[name][i][2]);
     for (var key = 0; key < map.length; key++) {{
         var m = map[key];
-        if (!m || m[6] !== true) continue;
+        if (!m || !m[6]) continue;
         var cur = param(m).get();
         if (!all && sent[key] != undefined && Math.abs(cur - sent[key]) <= tol(m) / 4) continue;
         local.sendCC(m[4], m[5], toMidi(m, cur));

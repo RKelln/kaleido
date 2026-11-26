@@ -47,7 +47,6 @@ MAPS["apc40"][775] = ["core_radius", 0.0, 0.3, "lin", 6, 7, false];
 MAPS["apc40"][903] = ["safe_feather", 0.05, 0.8, "lin", 7, 7, false];
 MAPS["apc40"][1031] = ["view_logzoom", -1.5, 2.0, "lin", 8, 7, false];
 MAPS["apc40"][142] = ["fold_mix", 0.0, 1.0, "lin", 1, 14, false];
-MAPS["apc40"][175] = ["mix_key", 0.0, 0.5, "lin", 1, 47, "rel"];
 MAPS["apc40"][176] = ["fold_rot", -180.0, 180.0, "lin", 1, 48, true];
 MAPS["apc40"][177] = ["fold_cy", -0.6, 0.6, "lin", 1, 49, true];
 MAPS["apc40"][178] = ["fold_cx", -1.0, 1.0, "lin", 1, 50, true];
@@ -55,6 +54,7 @@ MAPS["apc40"][179] = ["warp_oct", 1.0, 4.0, "lin", 1, 51, true];
 MAPS["apc40"][180] = ["wedge_freq", 0.1, 3.0, "log", 1, 52, true];
 MAPS["apc40"][181] = ["safe_wobble", 0.0, 0.4, "lin", 1, 53, true];
 MAPS["apc40"][182] = ["safe_power", 2.0, 8.0, "log", 1, 54, true];
+MAPS["apc40"][183] = ["mix_key", 0.0, 0.5, "lin", 1, 55, true];
 MAPS["apc40"][144] = ["wedge_rot", 0.0, 12.0, "lin", 1, 16, true];
 MAPS["apc40"][145] = ["wedge_hue", 0.0, 30.0, "lin", 1, 17, true];
 MAPS["apc40"][146] = ["wedge_shift", 0.0, 0.3, "lin", 1, 18, true];
@@ -105,12 +105,6 @@ function ccEvent(channel, number, value) {
     if (!m) { key = number; m = map[key]; }
     if (!m) return;
     var p = param(m);
-    if (m[6] === "rel") {  // endless encoder: one step is 1/127 of the range
-        var step = value < 64 ? value : value - 128;
-        sent[key] = Math.max(m[1], Math.min(m[2], p.get() + step * (m[2] - m[1]) / 127));
-        p.set(sent[key]);
-        return;
-    }
     var v = toValue(m, value);
     if (caught[key] && Math.abs(p.get() - sent[key]) > tol(m)) caught[key] = false;  // moved elsewhere
     if (pickupParam.get() && !caught[key]) {
@@ -152,7 +146,7 @@ function update(dt) {
     if (all) for (var i = 0; i < SETUP[name].length; i++) local.sendCC(SETUP[name][i][0], SETUP[name][i][1], SETUP[name][i][2]);
     for (var key = 0; key < map.length; key++) {
         var m = map[key];
-        if (!m || m[6] !== true) continue;
+        if (!m || !m[6]) continue;
         var cur = param(m).get();
         if (!all && sent[key] != undefined && Math.abs(cur - sent[key]) <= tol(m) / 4) continue;
         local.sendCC(m[4], m[5], toMidi(m, cur));

@@ -160,7 +160,7 @@ How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 screen (both ima
 ![mix_shape](img/ctl_mix_shape.jpg)
 <sub>Baseline: the default live settings: calm zone on the left, hub right of centre, warp and drift on, fold_mix 0.5.</sub>
 
-### `mix_key`  ·  CC 39  ·  APC40 cue level knob  ·  0 to 0.5
+### `mix_key`  ·  CC 39  ·  APC40 knob 8  ·  0 to 0.5
 
 mix_shape 4, the luma key: the input lies on top and its parts darker than mix_key are see-through to the fold. Raise it to let the fold through more of the input.
 

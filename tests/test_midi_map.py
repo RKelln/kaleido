@@ -85,11 +85,6 @@ noteOnEvent(1, 85, 0); out.shape_release = v("mix_shape");   // velocity 0 is a 
 sentNotes = []; update(0.1); out.lights_change = JSON.stringify(sentNotes);
 sentNotes = []; update(0.1); out.lights_quiet = sentNotes.length;
 noteOffEvent(1, 84, 0); sentNotes = []; update(0.1); out.lights_release = JSON.stringify(sentNotes);
-// cue knob (CC 47, relative) on mix_key 0..0.5: +3 steps, then -1 step, clamped at the bottom
-vars.mix_key = V(0.1);
-ccEvent(1, 47, 3); out.rel_up = v("mix_key");
-ccEvent(1, 47, 127); out.rel_down = v("mix_key");
-ccEvent(1, 47, 100); out.rel_floor = v("mix_key");
 console.log(JSON.stringify(out));
 """
 
@@ -105,7 +100,7 @@ def test_pickup_and_rings(tmp_path):
     assert out["after_preset"] == 10
     assert out["fader2"] == 0 and out["fader2_up"] == 0.9
     assert out["warp_amp"] == 0
-    assert out["rings"] == len(spec.CONTROLS) - 11  # 15 knobs; the 9 faders, the cue knob and the mix-style buttons have none
+    assert out["rings"] == len(spec.CONTROLS) - 10  # 16 knobs; the 9 faders and the mix-style buttons have none
     assert out["styles"] == 16  # ring style for every knob, sent with the first update
     assert out["fold_rot_ring"] == round((90 + 180) / 360 * 127)
     assert out["quiet"] == 0 and out["own"] == 0
@@ -115,6 +110,4 @@ def test_pickup_and_rings(tmp_path):
     assert json.loads(out["lights_change"]) == [[1, 81, 0], [1, 82, 0], [1, 83, 0], [1, 84, 1], [1, 85, 0], [1, 86, 0]]  # after a release: all
     assert out["lights_quiet"] == 0
     assert json.loads(out["lights_release"]) == [[1, 81, 0], [1, 82, 0], [1, 83, 0], [1, 84, 1], [1, 85, 0], [1, 86, 0]]
-    assert out["rel_up"] == round(0.1 + 3 * 0.5 / 127, 3) and out["rel_down"] == round(0.1 + 2 * 0.5 / 127, 3)
-    assert out["rel_floor"] == 0
     assert out["offline"] == 0 and out["reconnect"] == 16 + out["rings"]
