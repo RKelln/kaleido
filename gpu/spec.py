@@ -55,7 +55,8 @@ GROUPS: dict[str, list[Control]] = {
     ],
     "E_mix": [
         Control("live.mix", 0.0, 1.0, "lin", 0.1, "1 = all fold, 0 = the untouched input"),
-        Control("live.mix_shape", 0.0, 5.0, "step", 0.0, "0 flat, 1 zone keeps photo, 2 bloom from hub, 3 wipe, 4 luma key (the input's black shows the fold), 5 brighter wins"),
+        Control("live.mix_shape", 0.0, 6.0, "step", 0.0, "0 flat, 1 screen, 2 bloom from hub, 3 wipe, 4 luma key (the input's dark parts show the fold), 5 brighter wins, 6 zone keeps the input"),
+        Control("live.mix_key", 0.0, 0.5, "lin", 0.1, "mix_shape 4: the input's luma below which it is see-through"),
     ],
     "F_frame": [
         Control("view.logzoom", -1.5, 2.0, "lin", 0.3),
@@ -75,12 +76,13 @@ BY_NAME = {c.name: c for c in CONTROLS}
 LIVE_DEFAULTS = {
     "live.mix": 1.0,        # fold weight
     "live.mix_shape": 0.0,
+    "live.mix_key": 0.13,
     "live.time_scale": 1.0, # multiplies the host clock (0 freezes the zone wobble and the warp)
     "warp.phase": 0.0,      # added to time*warp.speed; a host that integrates speed itself drives this
 }
 
 # Live names that read better in GLSL than their dotted form
-GLSL_ALIASES = {"live.mix": "fold_mix", "live.mix_shape": "mix_shape", "live.time_scale": "time_scale"}
+GLSL_ALIASES = {"live.mix": "fold_mix", "live.mix_shape": "mix_shape", "live.mix_key": "mix_key", "live.time_scale": "time_scale"}
 
 # Values resolve() derives from others; never a control (live-kaleido.md §9 "never expose").
 DERIVED = {"safe.cx", "safe.cy", "safe.hw", "safe.hh", "safe.tcx", "safe.tcy", "safe.thw", "safe.thh",

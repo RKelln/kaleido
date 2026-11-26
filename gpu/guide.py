@@ -41,8 +41,8 @@ BASELINES = {
     "drift": ("clean, plus some of every per-wedge drift", CLEAN_SETS,
               {"wedge_rot": 8.0, "wedge_scale": 0.1, "wedge_hue": 15.0, "wedge_shift": 0.15}),
     "default": ("the default live settings: calm zone on the left, hub right of centre, warp and drift on", [], {}),
-    "zone": ("the default live settings, with fold_mix 0.4 and mix_shape 1 so the calm zone shows as the area "
-             "where the original card comes through", [], {"fold_mix": 0.4, "mix_shape": 1.0}),
+    "zone": ("the default live settings, with fold_mix 0.4 and mix_shape 6 so the calm zone shows as the area "
+             "where the original card comes through", [], {"fold_mix": 0.4, "mix_shape": 6.0}),
 }
 
 
@@ -84,7 +84,7 @@ STRIPS = [
     Strip("safe_wobble", [0, 0.14, 0.25, 0.4], "zone",
           "The calm zone (a quiet area for text; here the left half) is a noisy rounded rectangle. This is how "
           "ragged its edge is. In the art look the zone only simplifies the pattern, which is hard to see on a "
-          "test card, so these strips show the zone through mix_shape 1."),
+          "test card, so these strips show the zone through mix_shape 6."),
     Strip("safe_feather", [0.05, 0.2, 0.4, 0.8], "zone", "How gradually the pattern thins out into the calm zone."),
     Strip("safe_power", [2, 3, 4.5, 8], "zone", "The zone's shape: 2 is an ellipse, 8 is nearly a rectangle."),
     Strip("core_radius", [0, 0.1, 0.2, 0.3], "clean",
@@ -92,8 +92,13 @@ STRIPS = [
     # E mix
     Strip("fold_mix", [0, 0.33, 0.66, 1], "clean", "Fold against the untouched input: 0 = the input, 1 = all fold."),
     Strip("mix_shape", [0, 1, 2, 3], "default",
-          "How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 the calm zone keeps the photo longest, "
-          "2 the fold blooms out of the hub, 3 a wobbling wipe from the zone edge.", extra={"fold_mix": 0.5}),
+          "How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 screen (both images at full strength, "
+          "adding like overlapping projectors), 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone "
+          "edge. Not shown: 4 luma key (below), 5 brighter wins (each pixel takes the brighter image), 6 the calm "
+          "zone keeps the input longest (as in the zone strips above).", extra={"fold_mix": 0.5}),
+    Strip("mix_key", [0.05, 0.13, 0.25, 0.4], "default",
+          "mix_shape 4, the luma key: the input lies on top and its parts darker than mix_key are see-through to "
+          "the fold. Raise it to let the fold through more of the input.", extra={"mix_shape": 4.0}),
     # F frame
     Strip("view_logzoom", [-1, 0, 1, 2], "clean", "Zooms the view (log scale): negative zooms out, positive zooms in."),
     Strip("src_scale", [0.25, 0.5, 1, 3], "clean", "How much of the source each wedge shows: bigger shows more of it."),

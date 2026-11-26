@@ -40,7 +40,7 @@ copies differ slightly, so it looks like frost or a flower instead of a mirror t
 - **Fits a real rig.** It runs in stock Vimix as a custom filter, with its controls appearing as
   sliders, at 60 fps with 23 controls changing 50 times a second each. The Chataigne project is generated
   from one control list (`gpu/spec.py`) and needs no MIDI learn: it has a layout for the AKAI APC40
-  mkII and a generic one on CC 21–45. Edit the shader while kaleido-live runs and it reloads.
+  mkII and a generic one on CC 21–46. Edit the shader while kaleido-live runs and it reloads.
 
 ## Install
 
@@ -61,7 +61,7 @@ wedges, **M** switches between the fold and the original, **F** goes fullscreen.
 set over OSC on port 9000 (`/kaleido/fold_n 7`).
 
 - [**Running it live**](docs/live/RUNNING.md): kaleido-live, Vimix, the Chataigne project, MIDI and OSC.
-- [**Every control, illustrated**](docs/live/CONTROLS.md): each of the 25 controls at four values, on a
+- [**Every control, illustrated**](docs/live/CONTROLS.md): each of the 26 controls at four values, on a
   test card that shows where every piece of the picture came from.
 - [Measurements](gpu/ACCEPTANCE.md): frame times, Vimix under load, anti-aliasing against a
   supersampled reference.

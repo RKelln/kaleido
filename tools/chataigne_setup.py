@@ -44,9 +44,10 @@ def cc_table() -> list[tuple[int, spec.Control]]:
     return [(CC_START + i, c) for i, c in enumerate(spec.CONTROLS)]
 
 
-# A layout: (channel 1-16, or 0 for any; CC number; control; ring) for each control. ring: the device
+# A layout: (channel 1-16, or 0 for any; CC number; control; ring) for each control. ring True: the device
 # shows the value on an LED ring and takes the value back (the APC40's knobs), so the script sends it
-# whenever the variable changes from elsewhere and the knob never jumps.
+# whenever the variable changes from elsewhere and the knob never jumps. ring "rel": an endless encoder
+# that sends steps (1-63 up, 65-127 down; the APC40's cue knob), so it never needs pickup.
 APC40_FADERS = ["fold.n", "fold.soft", "warp.amp", "warp.speed", "wedge.scale", "core.radius", "safe.feather",
                 "view.logzoom"]
 APC40_TRACK_KNOBS = ["fold.rot", "fold.cy", "fold.cx", "warp.oct", "wedge.freq", "safe.wobble",
@@ -55,12 +56,14 @@ APC40_DEVICE_KNOBS = ["wedge.rot", "wedge.hue", "wedge.shift", "src.scale", "src
                       "warp.freq"]
 APC40_SCENE_BUTTONS = "live.mix_shape"  # one button per mix style 0-5: scene launch 1-5, then stop all clips
 APC40_STYLE_NOTES = [82, 83, 84, 85, 86, 81]
+APC40_PORT = "APC40 mkII MIDI 1"  # the MIDI port name Chataigne matches on
 
 
 def layouts() -> dict[str, list[tuple[int, int, spec.Control, bool]]]:
     B = spec.BY_NAME
     apc = [(ch + 1, 7, B[n], False) for ch, n in enumerate(APC40_FADERS)]  # track faders: CC 7, ch 1-8
     apc += [(1, 14, B["live.mix"], False)]  # master fader
+    apc += [(1, 47, B["live.mix_key"], "rel")]  # cue level knob: relative (1-63 up, 65-127 down)
     apc += [(1, 48 + i, B[n], True) for i, n in enumerate(APC40_TRACK_KNOBS)]  # knobs above the grid
     apc += [(1, 16 + i, B[n], True) for i, n in enumerate(APC40_DEVICE_KNOBS)]  # device knobs, bank 1
     return {"generic": [(0, cc, c, False) for cc, c in cc_table()], "apc40": apc}
@@ -70,7 +73,7 @@ def buttons() -> dict[str, list[tuple[int, int, spec.Control, float]]]:
     """A layout's buttons: (channel 1-16, note, control, value). Pressing the button sets the control to
     the value, and the button is lit while the control holds that value (a radio group)."""
     c = spec.BY_NAME[APC40_SCENE_BUTTONS]
-    assert len(APC40_STYLE_NOTES) == int(c.hi) + 1
+    assert len(APC40_STYLE_NOTES) <= int(c.hi) + 1  # style 6 (the zone) is keyboard-only
     return {"generic": [], "apc40": [(1, n, c, float(i)) for i, n in enumerate(APC40_STYLE_NOTES)]}
 
 
@@ -78,10 +81,10 @@ def apc40_place(glsl: str) -> str:
     """Where a control sits on the APC40 mkII, in words: "fader 1", "device knob 3", ..."""
     notes = [n for _, n, c, _ in buttons()["apc40"] if c.glsl == glsl]
     if notes:
-        return "scene buttons 1–5 and stop all clips"
+        return "scene buttons 1–5 and stop all clips (style 6: key 6 only)"
     for ch, cc, c, _ in layouts()["apc40"]:
         if c.glsl == glsl:
-            return {7: f"fader {ch}", 14: "master fader", 15: "crossfader"}.get(cc) or \
+            return {7: f"fader {ch}", 14: "master fader", 15: "crossfader", 47: "cue level knob"}.get(cc) or \
                 (f"knob {cc - 47}" if cc >= 48 else f"device knob {cc - 15}")
     raise KeyError(glsl)
 
@@ -91,7 +94,7 @@ def apc40_place(glsl: str) -> str:
 # may reset at power-up, and with it off the rings stay dark however many values are sent.
 SETUP = {"generic": [], "apc40": [(1, 56 + i, 2) for i in range(8)] + [(1, 24 + i, 2) for i in range(8)]}
 
-LAYOUT_NAMES = {"generic": "Generic: CC 21-45, any channel", "apc40": "AKAI APC40 mkII (generic mode)"}
+LAYOUT_NAMES = {"generic": "Generic: CC 21-46, any channel", "apc40": "AKAI APC40 mkII (generic mode)"}
 
 
 def midi_script(default: str = "generic") -> str:
@@ -100,7 +103,7 @@ def midi_script(default: str = "generic") -> str:
     rows = []
     for name, table in layouts().items():
         rows.append(f'MAPS["{name}"] = [];')
-        rows += [f'MAPS["{name}"][{ch * 128 + cc}] = ["{c.glsl}", {c.lo!r}, {c.hi!r}, "{c.curve}", {ch}, {cc}, {str(ring).lower()}];'
+        rows += [f'MAPS["{name}"][{ch * 128 + cc}] = ["{c.glsl}", {c.lo!r}, {c.hi!r}, "{c.curve}", {ch}, {cc}, {json.dumps(ring)}];'
                  for ch, cc, c, ring in table]
     for name, table in buttons().items():
         rows.append(f'BUTTONS["{name}"] = [];')
@@ -152,6 +155,12 @@ function ccEvent(channel, number, value) {{
     if (!m) {{ key = number; m = map[key]; }}
     if (!m) return;
     var p = param(m);
+    if (m[6] === "rel") {{  // endless encoder: one step is 1/127 of the range
+        var step = value < 64 ? value : value - 128;
+        sent[key] = Math.max(m[1], Math.min(m[2], p.get() + step * (m[2] - m[1]) / 127));
+        p.set(sent[key]);
+        return;
+    }}
     var v = toValue(m, value);
     if (caught[key] && Math.abs(p.get() - sent[key]) > tol(m)) caught[key] = false;  // moved elsewhere
     if (pickupParam.get() && !caught[key]) {{
@@ -193,7 +202,7 @@ function update(dt) {{
     if (all) for (var i = 0; i < SETUP[name].length; i++) local.sendCC(SETUP[name][i][0], SETUP[name][i][1], SETUP[name][i][2]);
     for (var key = 0; key < map.length; key++) {{
         var m = map[key];
-        if (!m || !m[6]) continue;
+        if (!m || m[6] !== true) continue;
         var cur = param(m).get();
         if (!all && sent[key] != undefined && Math.abs(cur - sent[key]) <= tol(m) / 4) continue;
         local.sendCC(m[4], m[5], toMidi(m, cur));
@@ -280,6 +289,9 @@ def build(keep: bool = False, verbose: bool = False, layout: str = "apc40") -> P
     # --- modules
     osc = b.create(p["modules"], "OSC", "kaleido OSC")["handle"]
     midi = b.create(p["modules"], "MIDI", "controller")["handle"]
+    if layout == "apc40":  # select it by name (IDs are per machine); a two-item value, or Chataigne crashes
+        b.configure(midi, {"params": {"parameters": [{"controlAddress": "/devices", "value": ["", ""],
+                                                      "inputName": APC40_PORT, "outputName": APC40_PORT}]}})
     b.set(osc, 12010, "parameters/oscInput/localPort")  # off Chataigne's default, in case another runs
     outs = b.child(osc, "parameters/oscOutputs")
     for name, port in (("Vimix", VIMIX_PORT), ("kaleido-live", LIVE_PORT)):
@@ -329,7 +341,7 @@ def build(keep: bool = False, verbose: bool = False, layout: str = "apc40") -> P
     for module, fname, source in ((midi, "midi_map.js", midi_script(layout)),
                                   (osc, "osc_warp.js", osc_script(spec.BY_NAME[INTEGRATED].smooth))):
         path = OUT_DIR / fname
-        path.write_text(source)
+        path.write_text(source.replace("\n", "\r\n"), newline="")  # CRLF, as Chataigne saves it
         s = b.create(b.child(module, "scripts"), "", fname[:-3])["handle"]
         b.set(s, str(path), "filePath")
         b.log(f"script_write {fname}")

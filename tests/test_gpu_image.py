@@ -151,11 +151,11 @@ def test_mix_zero_is_the_input():
     assert np.abs(out.astype(int) - rgb8.astype(int)).max() <= 1
 
 
-def test_mix_shape_one_keeps_the_zone():
-    """mix_shape 1 at half mix: the fold has arrived outside the zone (m~0) before inside it (m~1)."""
+def test_mix_shape_six_keeps_the_zone():
+    """mix_shape 6 at half mix: the fold has arrived outside the zone (m~0) before inside it (m~1)."""
     W, H = 320, 180
     p = R.params()
-    u = R.uniforms(p) | {"fold_mix": 0.5, "mix_shape": 1.0}
+    u = R.uniforms(p) | {"fold_mix": 0.5, "mix_shape": 6.0}
     text = "#define KALEIDO_NO_MAIN\n" + gen_shader.shader(p, target="harness") + """
 void mainImage(out vec4 o, in vec2 fc) {
     KMap k = kaleido_map(fc, iResolution.xy, iChannelResolution[0].xy, iTime);
@@ -188,3 +188,18 @@ void mainImage(out vec4 o, in vec2 fc) {
                 assert np.allclose(w[:2], [mix, 0.0], atol=1e-5)
             else:
                 assert np.allclose(w[2:], [mix, 0.0], atol=1e-5)
+
+
+def test_mix_shape_one_is_screen():
+    """mix_shape 1: fold alone at fold_mix 1, the input alone at 0, both at full strength (screen) at 0.5."""
+    p = R.params()
+    text = "#define KALEIDO_NO_MAIN\n" + gen_shader.shader(p, target="harness") + """
+void mainImage(out vec4 o, in vec2 fc) {
+    KMap k = kaleido_map(fc, iResolution.xy, iChannelResolution[0].xy, iTime);
+    o = vec4(k_mix(k, iResolution.x / iResolution.y, vec3(0.6, 0.0, 0.2), vec3(0.5, 0.4, 0.0)), 1.0);
+}"""
+    for mix, want in ((1.0, [0.6, 0.0, 0.2]), (0.0, [0.5, 0.4, 0.0]), (0.5, [0.8, 0.4, 0.2])):
+        u = R.uniforms(p) | {"fold_mix": mix, "mix_shape": 1.0}
+        out = R.host().render(text, np.zeros((64, 64, 3), np.uint8), 32, 18, u, dtype="f4", components=4,
+                              mipmaps=False)
+        assert np.allclose(out[..., :3].reshape(-1, 3).mean(0), want, atol=1e-5)

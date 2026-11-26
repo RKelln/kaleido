@@ -28,7 +28,8 @@ uniform float safe_feather = 0.4; // range [0.05 0.8]
 uniform float safe_wobble = 0.14; // range [0.0 0.4]
 uniform float core_radius = 0.1; // range [0.0 0.3]
 uniform float fold_mix = 1.0; // range [0.0 1.0]
-uniform float mix_shape = 0.0; // range [0.0 5.0]
+uniform float mix_shape = 0.0; // range [0.0 6.0]
+uniform float mix_key = 0.13; // range [0.0 0.5]
 uniform float time_scale = 1.0;
 uniform float warp_phase = 0.0;
 // setup values, baked in
@@ -407,23 +408,38 @@ vec3 k_grade(vec3 rgb, float m, vec2 fragCoord, vec2 R) {
 }
 
 // ------------------------------------------------------------------ the mix (docs/live/live-kaleido.md §6)
-// fold_mix: 1 = all fold, 0 = the untouched input. mix_shape (stepped): 0 flat, 1 the calm zone keeps
-// the photo longest, 2 the fold blooms out from the hub, 3 a wobbling wipe from the zone edge.
-// 4 and 5 combine the two images instead of crossfading them, with crisp keys so little ends up
-// half-transparent (fold_mix scales the fold's share): 4 luma key, the input on top with its dark parts
-// see-through to the fold; 5 brighter wins, each pixel shows whichever image is brighter there.
+// fold_mix: 1 = all fold, 0 = the untouched input. mix_shape (stepped):
+//   0 flat crossfade
+//   1 screen: the two images add like overlapping projectors, so the input can be brought in under a full
+//     fold without either going muddy. fold_mix 1 is the fold alone, 0.5 both at full, 0 the input alone.
+//   2 the fold blooms out from the hub, 3 a wobbling wipe from the zone edge
+//   4 luma key: the input on top, its dark parts (luma below mix_key) see-through to the fold
+//   5 brighter wins: each pixel shows whichever image is brighter there
+//   6 the calm zone keeps the input longest (keyboard only; the guide uses it to show the zone)
+// 4 and 5 use crisp keys so little ends up half-transparent; fold_mix scales the fold's share.
 // fold and orig are display (sRGB) colours.
 float k_luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-float k_mix_weight(KMap k, float aspect, vec3 fold, vec3 orig) {
+float k_mix_weight(KMap k, float aspect, vec3 fold, vec3 orig) {  // the fold's weight, for every style but 1
     int shape = int(round(mix_shape));
-    if (shape == 0) return fold_mix;
-    if (shape == 4) return fold_mix * (1.0 - k_smoothstep(0.06, 0.2, k_luma(orig)));
+    if (shape <= 1) return fold_mix;
+    if (shape == 4) {
+        float w = min(0.07, mix_key);
+        return fold_mix * (1.0 - k_smoothstep(mix_key - w, mix_key + w, k_luma(orig)));
+    }
     if (shape == 5) return fold_mix * k_smoothstep(-0.03, 0.03, k_luma(fold) - k_luma(orig));
-    float f = shape == 1 ? k.m
+    float f = shape == 6 ? k.m
             : shape == 2 ? clamp(k.r_norm / (0.5 * sqrt(aspect * aspect + 1.0)), 0.0, 1.0)
             : clamp(1.0 - 0.5 * k.dbox, 0.0, 1.0);
     const float s = 0.15;
     return k_smoothstep(f - s, f + s, fold_mix * (1.0 + 2.0 * s) - s);
+}
+
+vec3 k_mix(KMap k, float aspect, vec3 fold, vec3 orig) {
+    if (int(round(mix_shape)) == 1) {  // screen, each side at full strength over the middle half of fold_mix
+        vec3 a = fold * clamp(2.0 * fold_mix, 0.0, 1.0), b = orig * clamp(2.0 - 2.0 * fold_mix, 0.0, 1.0);
+        return 1.0 - (1.0 - a) * (1.0 - b);
+    }
+    return mix(orig, fold, k_mix_weight(k, aspect, fold, orig));
 }
 
 // ------------------------------------------------------------------ entry point
@@ -441,6 +457,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 orig = texture(iChannel0, fragCoord / R).rgb;
     vec3 outc = linear_to_srgb(c);
     if (K_SRGB_TEXTURE) orig = linear_to_srgb(orig);
-    fragColor = vec4(mix(orig, outc, k_mix_weight(k, R.x / R.y, outc, orig)), 1.0);
+    fragColor = vec4(k_mix(k, R.x / R.y, outc, orig), 1.0);
 }
 #endif

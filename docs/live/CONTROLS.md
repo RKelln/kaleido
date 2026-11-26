@@ -117,24 +117,24 @@ How quickly the drift changes from wedge to wedge: low = neighbours alike, high 
 
 ### `safe_wobble`  ·  CC 33  ·  APC40 knob 6  ·  0 to 0.4
 
-The calm zone (a quiet area for text; here the left half) is a noisy rounded rectangle. This is how ragged its edge is. In the art look the zone only simplifies the pattern, which is hard to see on a test card, so these strips show the zone through mix_shape 1.
+The calm zone (a quiet area for text; here the left half) is a noisy rounded rectangle. This is how ragged its edge is. In the art look the zone only simplifies the pattern, which is hard to see on a test card, so these strips show the zone through mix_shape 6.
 
 ![safe_wobble](img/ctl_safe_wobble.jpg)
-<sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 1 so the calm zone shows as the area where the original card comes through.</sub>
+<sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 6 so the calm zone shows as the area where the original card comes through.</sub>
 
 ### `safe_feather`  ·  CC 34  ·  APC40 fader 7  ·  0.05 to 0.8
 
 How gradually the pattern thins out into the calm zone.
 
 ![safe_feather](img/ctl_safe_feather.jpg)
-<sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 1 so the calm zone shows as the area where the original card comes through.</sub>
+<sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 6 so the calm zone shows as the area where the original card comes through.</sub>
 
 ### `safe_power`  ·  CC 35  ·  APC40 knob 7  ·  2 to 8 (log knob)
 
 The zone's shape: 2 is an ellipse, 8 is nearly a rectangle.
 
 ![safe_power](img/ctl_safe_power.jpg)
-<sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 1 so the calm zone shows as the area where the original card comes through.</sub>
+<sub>Baseline: the default live settings, with fold_mix 0.4 and mix_shape 6 so the calm zone shows as the area where the original card comes through.</sub>
 
 ### `core_radius`  ·  CC 36  ·  APC40 fader 6  ·  0 to 0.3
 
@@ -153,59 +153,66 @@ Fold against the untouched input: 0 = the input, 1 = all fold.
 ![fold_mix](img/ctl_fold_mix.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `mix_shape`  ·  CC 38  ·  APC40 scene buttons 1–5 and stop all clips  ·  0 to 5 (whole steps)
+### `mix_shape`  ·  CC 38  ·  APC40 scene buttons 1–5 and stop all clips (style 6: key 6 only)  ·  0 to 6 (whole steps)
 
-How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 the calm zone keeps the photo longest, 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone edge.
+How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 screen (both images at full strength, adding like overlapping projectors), 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone edge. Not shown: 4 luma key (below), 5 brighter wins (each pixel takes the brighter image), 6 the calm zone keeps the input longest (as in the zone strips above).
 
 ![mix_shape](img/ctl_mix_shape.jpg)
 <sub>Baseline: the default live settings: calm zone on the left, hub right of centre, warp and drift on, fold_mix 0.5.</sub>
 
+### `mix_key`  ·  CC 39  ·  APC40 cue level knob  ·  0 to 0.5
+
+mix_shape 4, the luma key: the input lies on top and its parts darker than mix_key are see-through to the fold. Raise it to let the fold through more of the input.
+
+![mix_key](img/ctl_mix_key.jpg)
+<sub>Baseline: the default live settings: calm zone on the left, hub right of centre, warp and drift on, mix_shape 4.</sub>
+
 
 ## Framing and the hub
 
-### `view_logzoom`  ·  CC 39  ·  APC40 fader 8  ·  -1.5 to 2
+### `view_logzoom`  ·  CC 40  ·  APC40 fader 8  ·  -1.5 to 2
 
 Zooms the view (log scale): negative zooms out, positive zooms in.
 
 ![view_logzoom](img/ctl_view_logzoom.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `src_scale`  ·  CC 40  ·  APC40 device knob 4  ·  0.25 to 3 (log knob)
+### `src_scale`  ·  CC 41  ·  APC40 device knob 4  ·  0.25 to 3 (log knob)
 
 How much of the source each wedge shows: bigger shows more of it.
 
 ![src_scale](img/ctl_src_scale.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `src_ox`  ·  CC 41  ·  APC40 device knob 5  ·  -1 to 1
+### `src_ox`  ·  CC 42  ·  APC40 device knob 5  ·  -1 to 1
 
 Slides which part of the source is folded, left/right.
 
 ![src_ox](img/ctl_src_ox.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `src_oy`  ·  CC 42  ·  APC40 device knob 6  ·  -1 to 1
+### `src_oy`  ·  CC 43  ·  APC40 device knob 6  ·  -1 to 1
 
 Slides which part of the source is folded, up/down.
 
 ![src_oy](img/ctl_src_oy.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `src_rot`  ·  CC 43  ·  APC40 device knob 7  ·  -180 to 180
+### `src_rot`  ·  CC 44  ·  APC40 device knob 7  ·  -180 to 180
 
 Rotates the source before it is folded (unlike fold_rot, the wedges stay put).
 
 ![src_rot](img/ctl_src_rot.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `fold_cx`  ·  CC 44  ·  APC40 knob 3  ·  -1 to 1
+### `fold_cx`  ·  CC 45  ·  APC40 knob 3  ·  -1 to 1
 
 Moves the hub (the kaleidoscope's centre) left/right, in frame heights from the middle. Mouse-drag in kaleido-live; CC 44.
 
 ![fold_cx](img/ctl_fold_cx.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `fold_cy`  ·  CC 45  ·  APC40 knob 2  ·  -0.6 to 0.6
+### `fold_cy`  ·  CC 46  ·  APC40 knob 2  ·  -0.6 to 0.6
 
 Moves the hub up/down (positive = down). CC 45.
 

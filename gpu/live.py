@@ -18,7 +18,7 @@ OSC in (UDP, default port 9000), any of:
   /kaleido/reset               controls back to the preset
   /kaleido/snap [path]         save the next frame as a PNG
   /kaleido/fullscreen          toggle fullscreen
-Keys: Esc/Q quit, F fullscreen, Space pause, M fold<->original, 0-5 mix shape, R reset,
+Keys: Esc/Q quit, F fullscreen, Space pause, M fold<->original, 0-6 mix shape, R reset,
       S save a PNG, [ ] fold.n -/+ 1, H print the current values, C hub follows the mouse.
 Mouse: drag (left button) moves the hub, right click recentres it, scroll zooms.
 """
@@ -326,7 +326,7 @@ def main(argv=None) -> None:
         elif key == glfw.KEY_M:
             cur = controls.target["fold_mix"]
             controls.set("fold_mix", 0.0 if cur > 0.5 else 1.0)
-        elif glfw.KEY_0 <= key <= glfw.KEY_5:
+        elif glfw.KEY_0 <= key <= glfw.KEY_6:
             controls.set("mix_shape", float(key - glfw.KEY_0))
         elif key == glfw.KEY_R:
             controls.reset()

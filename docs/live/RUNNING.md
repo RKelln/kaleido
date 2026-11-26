@@ -64,8 +64,10 @@ Address the clone by **name** over OSC (UDP 7000):
 ```
 
 The shader also has its own mix, shaped by the fold's geometry: `fold_mix` (1 = all fold, 0 = the
-input) and `mix_shape` 0 flat / 1 the calm zone keeps the photo longest / 2 the fold blooms out of the
-hub / 3 a wobbling wipe from the zone edge.
+input) and `mix_shape`: 0 flat crossfade / 1 screen (both at full strength at fold_mix 0.5, like overlapping
+projectors) / 2 the fold blooms out of the hub / 3 a wobbling wipe from the zone edge / 4 luma key (the input
+on top, its parts darker than `mix_key` show the fold) / 5 brighter wins / 6 the calm zone keeps the input
+longest. 4 and 5 use crisp keys, so little ends up half-transparent.
 
 The generic shaders (default preset, no session) are in `gpu/generated/`:
 `kaleido_vimix.glsl` (stock Vimix) and `kaleido_vimix_patched.glsl`. In Vimix: select a source →
@@ -110,8 +112,8 @@ replaces the open project and saves `chataigne/kaleido.noisette`). It contains:
 - `osc_warp.js` integrates `warp_speed` into `warp_phase` at 50 Hz, so changing the speed bends the
   motion instead of jumping it (the shader alone cannot integrate).
 
-**AKAI APC40 mkII**, in its power-on generic mode. All 25 controls are on its faders and knobs; the
-the other buttons, the crossfader, the cue knob and device-knob banks 2–8 (press a track select button to change bank) stay free
+**AKAI APC40 mkII**, in its power-on generic mode. All 26 controls are on its faders, knobs and buttons;
+the other buttons, the crossfader and device-knob banks 2–8 (press a track select button to change bank) stay free
 for Vimix or anything else.
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
@@ -122,7 +124,8 @@ for Vimix or anything else.
 
 **Master fader**: fold_mix (down is the original, up is the fold). The hub is knobs 2 (up and down) and
 3 (left and right). **Scene launch buttons 1–5** (the column right of the grid) and **stop all clips** below them pick mix_shape 0–5; the
-lit one shows the current style. The crossfader is left free: it was going to be the hub's left and right,
+lit one shows the current style (6, the zone reveal, is keyboard-only). The **cue level knob** sets mix_key,
+the luma key's level (mix_shape 4). The crossfader is left free: it was going to be the hub's left and right,
 but on our unit it sends nothing.
 
 **Generic**, CC numbers on any channel:
@@ -133,15 +136,15 @@ but on our unit it sends nothing.
 | 22 | fold_rot | ±180 | | 35 | safe_power | 2–8 (log) |
 | 23 | fold_soft | 0–0.9 | | 36 | core_radius | 0–0.3 |
 | 24 | warp_amp | 0–3 | | 37 | fold_mix | 0–1 |
-| 25 | warp_freq | 0.3–4 (log) | | 38 | mix_shape | 0–3 (step) |
-| 26 | warp_speed | 0–1 | | 39 | view_logzoom | −1.5–2 |
-| 27 | warp_oct | 1–4 | | 40 | src_scale | 0.25–3 (log) |
-| 28 | wedge_rot | 0–12 | | 41 | src_ox | ±1 |
-| 29 | wedge_scale | 0–0.2 | | 42 | src_oy | ±1 |
-| 30 | wedge_hue | 0–30 | | 43 | src_rot | ±180 |
-| 31 | wedge_shift | 0–0.3 | | 44 | fold_cx | ±1 |
-| 32 | wedge_freq | 0.1–3 (log) | | 45 | fold_cy | ±0.6 |
-| 33 | safe_wobble | 0–0.4 | | | | |
+| 25 | warp_freq | 0.3–4 (log) | | 38 | mix_shape | 0–6 (step) |
+| 26 | warp_speed | 0–1 | | 39 | mix_key | 0–0.5 |
+| 27 | warp_oct | 1–4 | | 40 | view_logzoom | −1.5–2 |
+| 28 | wedge_rot | 0–12 | | 41 | src_scale | 0.25–3 (log) |
+| 29 | wedge_scale | 0–0.2 | | 42 | src_ox | ±1 |
+| 30 | wedge_hue | 0–30 | | 43 | src_oy | ±1 |
+| 31 | wedge_shift | 0–0.3 | | 44 | src_rot | ±180 |
+| 32 | wedge_freq | 0.1–3 (log) | | 45 | fold_cx | ±1 |
+| 33 | safe_wobble | 0–0.4 | | 46 | fold_cy | ±0.6 |
 
 Verified end to end on this machine: a CC sent through ALSA's Midi Through → Chataigne → OSC → both
 hosts. For a show: open the saved project, turn the MCP listener off (MCP Connections panel).
