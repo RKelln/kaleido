@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later  (copied from Vimix, (c) Bruno Herbelin; not under this repo's MIT licence)
 // Vimix's custom-filter preamble and footer, extracted verbatim from vimix src/Filter/ImageFilter.cpp
 // (master f9f7e60, 0.9.3-36). gpu/harness.py builds a program as HEADER + shader + FOOTER, exactly as Vimix does.
 // Regenerate if Vimix changes it, then re-run the parity tests.

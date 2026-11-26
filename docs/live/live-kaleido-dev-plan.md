@@ -22,7 +22,7 @@ parameter list is ever typed twice. The design and its evidence are in
 `numpy`; `cv2` (already a kaleido dependency) for PNG I/O; GLSL 330 core. No new runtime dependency
 beyond `moderngl` (dev-only, `--extra gpu`). No CUDA/ROCm.
 
-**Repo:** `/home/experimance/Documents/work/tpl/applied_ai_2026/tools/kaleido/` (the TPL repo).
+**Repo:** `<original repo>/tools/kaleido/` (the TPL repo).
 All new code goes in `gpu/` and `tests/`. **The CPU render path is read-only** — `kaleido/mapping.py`,
 `noise.py`, `render_cpu.py`, `grade.py` must not change; they are the reference the shader is measured
 against. Additive only. Commit locally; **do not push** (Ryan's call).
@@ -37,7 +37,7 @@ against. Additive only. Commit locally; **do not push** (Ryan's call).
 
 **Step 1: Check the tree is clean**
 
-Run: `cd /home/experimance/Documents/work/tpl/applied_ai_2026 && git status --short`
+Run: `cd <original repo> && git status --short`
 Expected: no output, or only files Ryan owns. If `tools/kaleido/` shows uncommitted changes, stop and ask.
 
 **Step 2: Prove a GL context with moderngl**

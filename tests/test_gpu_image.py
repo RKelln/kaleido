@@ -8,6 +8,7 @@ bar at p99 <= 28-32/255; a wrong wrap mode or flip lands near 95/255 and fails.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import cv2
@@ -21,7 +22,7 @@ from kaleido import params as pm
 from kaleido.grade import grade
 from kaleido.render_cpu import Pyramid, linear_to_srgb, srgb_to_linear, render_linear
 
-PHOTO = Path("/home/experimance/Documents/work/tpl/applied_ai_2026/decks/_media/ryan/experimance_cross_1.jpg")
+PHOTO = Path(os.environ.get("KALEIDO_TEST_PHOTO", "tests/data/photo.jpg"))  # optional: any photo; the photo cases skip without one
 
 
 def bars(w=1024, h=576) -> np.ndarray:

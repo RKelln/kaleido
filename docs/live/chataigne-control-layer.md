@@ -298,7 +298,7 @@ Names below are the real tool names, read from the source: `organic_*` in `mcp/O
 16  organic_batch   { operations: [ … ] }                     # create filters & outputs, assign commands
 17  chataigne_diagnostics {scope:"<state>"}                   # unresolved_target / missing_asset findings must be empty
 18  chataigne_changes {}                                      # textual review of what will be saved
-19  chataigne_save {path:"/home/experimance/…/kaleido.chat"}  [Edit + approved folder]
+19  chataigne_save {path:"~/…/kaleido.chat"}  [Edit + approved folder]
 20  (optional) chataigne_export_selection {handles:[…], path:"…/surface.lilnut"}  [Edit]
 ```
 

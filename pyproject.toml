@@ -1,7 +1,8 @@
 [project]
 name = "kaleido"
 version = "0.1.0"
-description = "Natural, imperfect kaleidoscope backgrounds for slides (CPU stills; GPU video later)"
+description = "Natural, imperfect kaleidoscopes: CPU stills and a real-time GPU shader for live visuals"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "numpy",

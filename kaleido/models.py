@@ -8,8 +8,8 @@ Why the source and not every frame: a generative model invents slightly differen
 time it runs, which flickers in video; run once on the source it is stable for any animation.
 
 Needs the extra install:  uv sync --extra models   (or: uv run --extra models kaleido ...)
-Model files go in tools/kaleido/models/ (not committed; check each model's licence before
-using its output in TPL material).
+Model files go in models/ (not committed; check each model's licence before
+using its output commercially).
 """
 
 from __future__ import annotations

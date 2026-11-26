@@ -35,7 +35,7 @@ from kaleido import cli
 from kaleido.explore import slug
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_SRC = HERE.parent.parent / "decks" / "_media" / "ryan"
+DEFAULT_SRC = HERE / "images"  # your source images (git-ignored)
 EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
 
@@ -85,7 +85,7 @@ def cmd_finals(a) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--src", default=str(DEFAULT_SRC), help="folder of source images (default: decks/_media/ryan)")
+    ap.add_argument("--src", default=str(DEFAULT_SRC), help="folder of source images (default: images/)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     e = sub.add_parser("explore", help="contact sheet of recipes for every image")

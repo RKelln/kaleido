@@ -1052,10 +1052,10 @@ property in §3 fails and the fallback column is not acceptable.
 
 ## Appendix A — probes and their output
 
-All probes are in `/home/experimance/.hermes/cache/scratch/rtprobe/` (throwaway, not in the repo).
+All probes are in `<scratch dir>/rtprobe/` (throwaway, not in the repo).
 `kalref/` is a copy of the repo's `kaleido/*.py` so that nothing inside the repo was touched
 (no `__pycache__`, no numba cache written there); `presets/` likewise copied. Every command was run
-with `TMPDIR=/home/experimance/.hermes/cache/scratch` and `uv run --quiet --with moderngl --with
+with `TMPDIR=<scratch dir>` and `uv run --quiet --with moderngl --with
 numba --with numpy --with pyyaml --with opencv-python-headless [--with av]`.
 
 ### A1. GL context, both ways
@@ -1257,7 +1257,7 @@ safe.feather     1.00       0.0079    0.039    0.450    0.564
 
 Read-only on the repo: every probe imported a **copy** of `kaleido/{params,mapping,noise,render_cpu,grade}.py`
 plus `presets/` into the scratch dir (`kalref/`), so no numba cache or `__pycache__` was created
-inside `/home/experimance/Documents/work/tpl/applied_ai_2026/tools/kaleido/`. Nothing was committed;
+inside `<original repo>/tools/kaleido/`. Nothing was committed;
 no system packages were installed; all `uv run` dependency sets were ephemeral.
 
 ---
@@ -1320,7 +1320,7 @@ multiple passes. The remaining one (caching the map as a texture) is not needed 
 recompute is 7.13 ms.
 
 **B3. Ryan's earlier Vimix kaleidoscope is the host contract plus the defect list.** ✓
-`/home/experimance/Documents/work/tpl/applied_ai_2026/tools/kaleido/old_kaleidoscope.glsl` (36 lines,
+`<original repo>/tools/kaleido/old_kaleidoscope.glsl` (36 lines,
 2025-04-24, read-only) is the naive fold he is replacing. It confirms the host shape (`mainImage`, `iChannel0`,
 top-level `uniform float` declarations that become OSC-addressable) and enumerates exactly what must
 not be reintroduced: an **integer** wedge count (`int(floor(mix(1.,20.,factor)+0.5))` — the count pops

@@ -253,10 +253,9 @@ right-click recentres it, the scroll wheel zooms, and C makes the hub follow the
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--photo", default=str(ROOT / "out" / "media" / "sat_1080p.mp4"),
-                    help="a photo or video for the last overview tile (skipped if missing)")
+    ap.add_argument("--photo", help="a photo or video you have the rights to, for a last overview tile")
     a = ap.parse_args()
-    build(a.photo if Path(a.photo).exists() else None)
+    build(a.photo)
 
 
 if __name__ == "__main__":
