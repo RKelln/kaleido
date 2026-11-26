@@ -1,0 +1,144 @@
+"""Whole-image parity: the shader's frame against kaleido's CPU render (map + pyramid + grade).
+
+The CPU filters with a Gaussian pyramid, the Jacobian footprint and Catmull-Rom; the shader with
+hardware trilinear mips (K_AA=1) or a supersampled footprint at level 0 (K_AA=2). The geometry is
+the same (test_gpu_parity), so what this measures is filtering. G1/G3 in live-kaleido.md §10 set the
+bar at p99 <= 28-32/255; a wrong wrap mode or flip lands near 95/255 and fails.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+import gpu_ref as R
+from gpu import gen_shader
+from kaleido import params as pm
+from kaleido.grade import grade
+from kaleido.render_cpu import Pyramid, linear_to_srgb, srgb_to_linear, render_linear
+
+PHOTO = Path("/home/experimance/Documents/work/tpl/applied_ai_2026/decks/_media/ryan/experimance_cross_1.jpg")
+
+
+def bars(w=1024, h=576) -> np.ndarray:
+    """Hard edges everywhere: colour bars, a fine checker, a gradient, a circle."""
+    im = np.zeros((h, w, 3), np.uint8)
+    cols = [(255, 255, 255), (255, 255, 0), (0, 255, 255), (0, 255, 0), (255, 0, 255), (255, 0, 0), (0, 0, 255), (20, 20, 20)]
+    for i, c in enumerate(cols):
+        im[: h // 2, i * w // 8:(i + 1) * w // 8] = c
+    yy, xx = np.mgrid[0:h // 2, 0:w]
+    im[h // 2:, : w // 2] = (((xx[:, : w // 2] // 8 + yy[:, : w // 2] // 8) % 2) * 255)[..., None]
+    im[h // 2:, w // 2:, 0] = np.linspace(0, 255, w - w // 2)[None, :].astype(np.uint8)
+    im[h // 2:, w // 2:, 2] = 128
+    cv2.circle(im, (3 * w // 4, 3 * h // 4), h // 6, (255, 200, 40), -1)
+    return im
+
+
+def cpu_frame(p: dict, rgb8: np.ndarray, W: int, H: int, seed: int = R.SEED) -> np.ndarray:
+    lin = srgb_to_linear(rgb8.astype(np.float32) / 255.0).astype(np.float32)
+    pyr = Pyramid(lin)
+    P, flat = pm.resolve(p, W / H)
+    out, m = render_linear(pyr, P, seed, W, H, flat["render.sharp"], 0.0)
+    out, _ = grade(out, m, p["grade"], None)
+    return np.clip(np.rint(linear_to_srgb(out) * 255.0), 0, 255).astype(np.uint8)
+
+
+def gpu_frame(p: dict, rgb8: np.ndarray, W: int, H: int, aa: int, seed: int = R.SEED, srgb: bool = False) -> np.ndarray:
+    text = gen_shader.shader(p, target="harness", aa=aa, seed=seed, srgb_texture=srgb)
+    return R.host().render(text, rgb8, W, H, R.uniforms(p), mipmaps=(aa == 1), srgb=srgb)
+
+
+def diff_stats(a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
+    d = np.abs(a.astype(np.float64) - b.astype(np.float64)).max(axis=2)
+    return float(d.mean()), float(np.percentile(d, 99))
+
+
+SOURCES = {"bars": bars}
+if PHOTO.exists():
+    SOURCES["photo"] = lambda: cv2.cvtColor(cv2.resize(cv2.imread(str(PHOTO)), (1536, 864), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+
+
+def blurred(a: np.ndarray, sigma: float = 2.0) -> np.ndarray:
+    return cv2.GaussianBlur(a.astype(np.float32), (0, 0), sigma)
+
+
+def ground_truth(p: dict, rgb8: np.ndarray, W: int, H: int, s: int = 4) -> np.ndarray:
+    """4x4 supersampled, unfiltered, area-averaged in linear light: what a pixel 'should' show."""
+    big = gpu_frame(p, rgb8, W * s, H * s, aa=0, srgb=True)
+    lin = cv2.resize(srgb_to_linear(big.astype(np.float32) / 255.0), (W, H), interpolation=cv2.INTER_AREA)
+    return np.clip(np.rint(linear_to_srgb(lin) * 255.0), 0, 255).astype(np.uint8)
+
+
+@pytest.mark.parametrize("source", list(SOURCES))
+@pytest.mark.parametrize("aa", [1, 2])
+def test_frame_geometry_matches_cpu(source, aa):
+    """Blurred, most of the filtering-style difference goes and geometry and tone remain.
+
+    Not all of it goes: where the fold compresses the photo the CPU blurs more than sigma 2 (its
+    pyramid + render.sharp=0.5), and K_AA=2 stays crisper. Geometry itself is pinned far tighter by
+    test_gpu_parity (uv median ~4e-4 px); this test catches tone, colour and gross mapping errors."""
+    W, H = 640, 360
+    rgb8 = SOURCES[source]()
+    p = R.params()
+    cpu = cpu_frame(p, rgb8, W, H)
+    gpu = gpu_frame(p, rgb8, W, H, aa, srgb=True)
+    d = np.abs(blurred(cpu) - blurred(gpu)).max(axis=2)
+    print(f"{source} aa={aa}: blurred diff mean {d.mean():.2f} p99 {np.percentile(d, 99):.1f} /255")
+    assert d.mean() < 6.0 and np.percentile(d, 99) < 24.0
+
+
+@pytest.mark.parametrize("source", list(SOURCES))
+@pytest.mark.parametrize("srgb", [False, True])
+def test_footprint_aa_beats_the_cpu_against_ground_truth(source, srgb):
+    """G3 (live-kaleido.md §10): K_AA=2 within p99 28/255 of a supersampled reference, and no worse
+    than the CPU renderer is. srgb=False is what an unpatched Vimix clone gives the shader."""
+    W, H = 640, 360
+    rgb8 = SOURCES[source]()
+    p = R.params()
+    gt = ground_truth(p, rgb8, W, H)
+    cpu_mean, _ = diff_stats(cpu_frame(p, rgb8, W, H), gt)
+    mean, p99 = diff_stats(gpu_frame(p, rgb8, W, H, 2, srgb=srgb), gt)
+    print(f"{source} srgb={srgb}: vs ground truth mean {mean:.2f} p99 {p99:.1f} (CPU mean {cpu_mean:.2f})")
+    assert p99 <= 28.0 and mean <= cpu_mean + 0.5
+
+
+def test_wrong_wrap_would_fail():
+    """The test discriminates: the same frame with clamp instead of mirror addressing is far off."""
+    W, H = 640, 360
+    rgb8 = bars()
+    p = R.params(["src.scale=2.5"])  # sample well outside the source so the wrap mode matters
+    cpu = cpu_frame(p, rgb8, W, H)
+    text = gen_shader.shader(p, target="harness", aa=1).replace(
+        "t = mix(t, 2.0 - t, step(1.0, t));", "t = clamp((uv + 0.5) / src, 0.0, 1.0);")
+    bad = R.host().render(text, rgb8, W, H, R.uniforms(p))
+    good = gpu_frame(p, rgb8, W, H, 1)
+    print(f"mirror {diff_stats(cpu, good)[0]:.2f} vs clamp {diff_stats(cpu, bad)[0]:.2f}")
+    assert diff_stats(cpu, bad)[0] > 3 * diff_stats(cpu, good)[0]
+
+
+def test_mix_zero_is_the_input():
+    W, H = 320, 180
+    rgb8 = cv2.resize(bars(), (W, H), interpolation=cv2.INTER_AREA)
+    p = R.params()
+    u = R.uniforms(p) | {"fold_mix": 0.0}
+    text = gen_shader.shader(p, target="harness", aa=1)
+    out = R.host().render(text, rgb8, W, H, u)
+    assert np.abs(out.astype(int) - rgb8.astype(int)).max() <= 1
+
+
+def test_mix_shape_one_keeps_the_zone():
+    """mix_shape 1 at half mix: the fold has arrived outside the zone (m~0) before inside it (m~1)."""
+    W, H = 320, 180
+    p = R.params()
+    u = R.uniforms(p) | {"fold_mix": 0.5, "mix_shape": 1.0}
+    text = "#define KALEIDO_NO_MAIN\n" + gen_shader.shader(p, target="harness") + """
+void mainImage(out vec4 o, in vec2 fc) {
+    KMap k = kaleido_map(fc, iResolution.xy, iChannelResolution[0].xy, iTime);
+    o = vec4(k_mix_weight(k, iResolution.x / iResolution.y), k.m, 0.0, 1.0);
+}"""
+    out = R.host().render(text, np.zeros((64, 64, 3), np.uint8), W, H, u, dtype="f4", components=4, mipmaps=False)
+    w, m = out[..., 0], out[..., 1]
+    assert w[m < 0.05].mean() > 0.9 and w[m > 0.95].mean() < 0.1
