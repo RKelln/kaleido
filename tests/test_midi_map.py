@@ -14,16 +14,18 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools")]
 
-from chataigne_setup import LAYOUT_NAMES, layouts, midi_script  # noqa: E402
+from chataigne_setup import LAYOUT_NAMES, buttons, layouts, midi_script  # noqa: E402
 from gpu import spec  # noqa: E402
 
 
 @pytest.mark.parametrize("name", sorted(LAYOUT_NAMES))
 def test_layout_covers_every_control_once(name):
-    table = layouts()[name]
-    assert sorted(c.glsl for _, _, c, _ in table) == sorted(c.glsl for c in spec.CONTROLS)
-    keys = [ch * 128 + cc for ch, cc, _, _ in table]
-    assert len(set(keys)) == len(keys)
+    table, btns = layouts()[name], buttons()[name]
+    covered = [c.glsl for _, _, c, _ in table] + sorted({c.glsl for _, _, c, _ in btns})
+    assert sorted(covered) == sorted(c.glsl for c in spec.CONTROLS)
+    for t in (table, btns):
+        keys = [ch * 128 + n for ch, n, _, _ in t]
+        assert len(set(keys)) == len(keys)
 
 
 MOCK = r"""
@@ -33,7 +35,9 @@ var script = {
   addBoolParameter: function(n, d, v) { var p = {get: function() { return p.v; }, v: v}; bools[n] = p; return p; },
   setUpdateRate: function() {}
 };
-var local = { sendCC: function(ch, cc, v) { sentCC.push([ch, cc, v]); } };
+var sentNotes = [];
+var local = { sendCC: function(ch, cc, v) { sentCC.push([ch, cc, v]); },
+              sendNoteOn: function(ch, n, v) { sentNotes.push([ch, n, v]); } };
 function V(x) { var p = {v: x, get: function() { return p.v; }, set: function(y) { p.v = y; }}; return p; }
 var root = { customVariables: { kaleido: { variables: new Proxy({}, { get: function(t, k) {
   if (!(k in vars)) vars[k] = V(0); var o = {}; o[k] = vars[k]; return o; } }) } } };
@@ -72,6 +76,14 @@ vars.fold_rot.v = -180; update(0.1); out.external = JSON.stringify(sentCC);
 local.parameters = { isConnected: { v: false, get: function() { return this.v; } } };
 sentCC = []; update(0.1); out.offline = sentCC.length;
 local.parameters.isConnected.v = true; update(0.1); out.reconnect = sentCC.length;
+// apc40 scene buttons: radio group for mix_shape, lights follow the variable
+vars.mix_shape = V(0); local.parameters.isConnected.v = false; update(0.1);
+local.parameters.isConnected.v = true;   // a reconnect sends every light
+sentNotes = []; update(0.1); out.lights_all = JSON.stringify(sentNotes);
+noteOnEvent(1, 84, 127); out.shape = v("mix_shape");
+noteOnEvent(1, 85, 0); out.shape_release = v("mix_shape");   // velocity 0 is a release: ignored
+sentNotes = []; update(0.1); out.lights_change = JSON.stringify(sentNotes);
+sentNotes = []; update(0.1); out.lights_quiet = sentNotes.length;
 console.log(JSON.stringify(out));
 """
 
@@ -87,9 +99,13 @@ def test_pickup_and_rings(tmp_path):
     assert out["after_preset"] == 10
     assert out["fader2"] == 0 and out["fader2_up"] == 0.9
     assert out["warp_amp"] == 0
-    assert out["rings"] == len(spec.CONTROLS) - 9  # 16 knobs; the 9 faders have no rings
+    assert out["rings"] == len(spec.CONTROLS) - 10  # 15 knobs; the 9 faders and the mix-style buttons have no rings
     assert out["styles"] == 16  # ring style for every knob, sent with the first update
     assert out["fold_rot_ring"] == round((90 + 180) / 360 * 127)
     assert out["quiet"] == 0 and out["own"] == 0
     assert json.loads(out["external"]) == [[1, 48, 0]]
+    assert json.loads(out["lights_all"]) == [[1, 82, 1], [1, 83, 0], [1, 84, 0], [1, 85, 0]]
+    assert out["shape"] == 2 and out["shape_release"] == 2
+    assert json.loads(out["lights_change"]) == [[1, 82, 0], [1, 84, 1]]
+    assert out["lights_quiet"] == 0
     assert out["offline"] == 0 and out["reconnect"] == 16 + out["rings"]

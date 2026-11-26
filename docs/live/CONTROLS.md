@@ -53,7 +53,7 @@ How far the curl-noise warp bends everything (watch the diagonals and the grid l
 ![warp_amp](img/ctl_warp_amp.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `warp_freq`  ·  CC 25  ·  APC40 knob 3  ·  0.3 to 4 (log knob)
+### `warp_freq`  ·  CC 25  ·  APC40 device knob 8  ·  0.3 to 4 (log knob)
 
 Size of the bends: low = broad sweeps, high = fine ripples.
 
@@ -153,7 +153,7 @@ Fold against the untouched input: 0 = the input, 1 = all fold.
 ![fold_mix](img/ctl_fold_mix.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `mix_shape`  ·  CC 38  ·  APC40 knob 8  ·  0 to 3 (whole steps)
+### `mix_shape`  ·  CC 38  ·  APC40 scene buttons 1–4  ·  0 to 3 (whole steps)
 
 How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 the calm zone keeps the photo longest, 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone edge.
 
@@ -198,7 +198,7 @@ Rotates the source before it is folded (unlike fold_rot, the wedges stay put).
 ![src_rot](img/ctl_src_rot.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `fold_cx`  ·  CC 44  ·  APC40 device knob 8  ·  -1 to 1
+### `fold_cx`  ·  CC 44  ·  APC40 knob 3  ·  -1 to 1
 
 Moves the hub (the kaleidoscope's centre) left/right, in frame heights from the middle. Mouse-drag in kaleido-live; CC 44.
 

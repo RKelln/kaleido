@@ -8,6 +8,7 @@ var pickupParam = script.addBoolParameter("Pickup", "A control takes over only o
 script.setUpdateRate(10);
 
 var SETUP = {};  // layout -> [[channel, cc, value]...], sent when the layout is chosen (ring styles)
+var BUTTONS = {};  // layout -> [channel*128 + note] -> [variable, value, channel, note]: radio buttons
 var MAPS = {};  // layout -> [channel*128 + cc] -> [variable, min, max, curve, channel, cc, ring]; channel 0 = any
 MAPS["generic"] = [];
 MAPS["generic"][21] = ["fold_n", 2.0, 12.0, "lin", 0, 21, false];
@@ -47,12 +48,11 @@ MAPS["apc40"][1031] = ["view_logzoom", -1.5, 2.0, "lin", 8, 7, false];
 MAPS["apc40"][142] = ["fold_mix", 0.0, 1.0, "lin", 1, 14, false];
 MAPS["apc40"][176] = ["fold_rot", -180.0, 180.0, "lin", 1, 48, true];
 MAPS["apc40"][177] = ["fold_cy", -0.6, 0.6, "lin", 1, 49, true];
-MAPS["apc40"][178] = ["warp_freq", 0.3, 4.0, "log", 1, 50, true];
+MAPS["apc40"][178] = ["fold_cx", -1.0, 1.0, "lin", 1, 50, true];
 MAPS["apc40"][179] = ["warp_oct", 1.0, 4.0, "lin", 1, 51, true];
 MAPS["apc40"][180] = ["wedge_freq", 0.1, 3.0, "log", 1, 52, true];
 MAPS["apc40"][181] = ["safe_wobble", 0.0, 0.4, "lin", 1, 53, true];
 MAPS["apc40"][182] = ["safe_power", 2.0, 8.0, "log", 1, 54, true];
-MAPS["apc40"][183] = ["mix_shape", 0.0, 3.0, "step", 1, 55, true];
 MAPS["apc40"][144] = ["wedge_rot", 0.0, 12.0, "lin", 1, 16, true];
 MAPS["apc40"][145] = ["wedge_hue", 0.0, 30.0, "lin", 1, 17, true];
 MAPS["apc40"][146] = ["wedge_shift", 0.0, 0.3, "lin", 1, 18, true];
@@ -60,13 +60,20 @@ MAPS["apc40"][147] = ["src_scale", 0.25, 3.0, "log", 1, 19, true];
 MAPS["apc40"][148] = ["src_ox", -1.0, 1.0, "lin", 1, 20, true];
 MAPS["apc40"][149] = ["src_oy", -1.0, 1.0, "lin", 1, 21, true];
 MAPS["apc40"][150] = ["src_rot", -180.0, 180.0, "lin", 1, 22, true];
-MAPS["apc40"][151] = ["fold_cx", -1.0, 1.0, "lin", 1, 23, true];
+MAPS["apc40"][151] = ["warp_freq", 0.3, 4.0, "log", 1, 23, true];
+BUTTONS["generic"] = [];
+BUTTONS["apc40"] = [];
+BUTTONS["apc40"][210] = ["mix_shape", 0.0, 1, 82];
+BUTTONS["apc40"][211] = ["mix_shape", 1.0, 1, 83];
+BUTTONS["apc40"][212] = ["mix_shape", 2.0, 1, 84];
+BUTTONS["apc40"][213] = ["mix_shape", 3.0, 1, 85];
 SETUP["generic"] = [];
 SETUP["apc40"] = [[1, 56, 2], [1, 57, 2], [1, 58, 2], [1, 59, 2], [1, 60, 2], [1, 61, 2], [1, 62, 2], [1, 63, 2], [1, 24, 2], [1, 25, 2], [1, 26, 2], [1, 27, 2], [1, 28, 2], [1, 29, 2], [1, 30, 2], [1, 31, 2]];
 
 var caught = [];  // key -> this control has reached the variable and now drives it
 var last = [];    // key -> the value this control last asked for (for detecting a crossing)
 var sent = [];    // key -> the value this control last set, or last showed on its ring
+var lit = [];     // button key -> 1 if its light is on, 0 if off, as last sent
 var shownLayout = "";
 var wasConnected = false;  // resend everything when the device (re)connects: rings sent before are lost
 
@@ -109,6 +116,14 @@ function ccEvent(channel, number, value) {
     p.set(v);
 }
 
+function noteOnEvent(channel, pitch, velocity) {
+    if (velocity == 0) return;  // some devices send a release as note on with velocity 0
+    var map = BUTTONS[layoutParam.get()];
+    var b = map[channel * 128 + pitch];
+    if (!b) b = map[pitch];
+    if (b) root.customVariables.kaleido.variables[b[0]][b[0]].set(b[1]);
+}
+
 function update(dt) {
     // rings: show a variable's value on its knob whenever something else changed it
     var lp = local.parameters;
@@ -130,5 +145,15 @@ function update(dt) {
         sent[key] = cur;
         last[key] = cur;
         caught[key] = true;  // the knob now holds the variable's value
+    }
+    // buttons: light the one whose value the variable holds
+    var bmap = BUTTONS[name];
+    for (var key = 0; key < bmap.length; key++) {
+        var b = bmap[key];
+        if (!b) continue;
+        var on = Math.round(root.customVariables.kaleido.variables[b[0]][b[0]].get()) == b[1] ? 1 : 0;
+        if (!all && lit[key] === on) continue;
+        local.sendNoteOn(b[2], b[3], on);
+        lit[key] = on;
     }
 }

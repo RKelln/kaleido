@@ -111,17 +111,18 @@ replaces the open project and saves `chataigne/kaleido.noisette`). It contains:
   motion instead of jumping it (the shader alone cannot integrate).
 
 **AKAI APC40 mkII**, in its power-on generic mode. All 25 controls are on its faders and knobs; the
-buttons, the crossfader, the cue knob and device-knob banks 2–8 (press a track select button to change bank) stay free
+the other buttons, the crossfader, the cue knob and device-knob banks 2–8 (press a track select button to change bank) stay free
 for Vimix or anything else.
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| **knobs above the grid** | fold_rot | fold_cy | warp_freq | warp_oct | wedge_freq | safe_wobble | safe_power | mix_shape |
-| **device knobs** (bank 1) | wedge_rot | wedge_hue | wedge_shift | src_scale | src_ox | src_oy | src_rot | fold_cx |
+| **knobs above the grid** | fold_rot | fold_cy | fold_cx | warp_oct | wedge_freq | safe_wobble | safe_power | — |
+| **device knobs** (bank 1) | wedge_rot | wedge_hue | wedge_shift | src_scale | src_ox | src_oy | src_rot | warp_freq |
 | **track faders** | fold_n | fold_soft | warp_amp | warp_speed | wedge_scale | core_radius | safe_feather | view_logzoom |
 
-**Master fader**: fold_mix (down is the original, up is the fold). The hub is device knob 8 (left and
-right) and knob 2 (up and down). The crossfader is left free: it was going to be the hub's left and right,
+**Master fader**: fold_mix (down is the original, up is the fold). The hub is knobs 2 (up and down) and
+3 (left and right). **Scene launch buttons 1–4** (the column right of the grid) pick mix_shape 0–3; the
+lit one shows the current style. The crossfader is left free: it was going to be the hub's left and right,
 but on our unit it sends nothing.
 
 **Generic**, CC numbers on any channel:
