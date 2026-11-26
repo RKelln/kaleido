@@ -35,7 +35,13 @@ def crop_borders(im: np.ndarray, dark: int = 12, inset: int = 3) -> np.ndarray:
     cols = np.where(lit.mean(axis=0) > 0.05)[0]
     if len(rows) == 0 or len(cols) == 0:
         return im
-    y0, y1, x0, x1 = rows[0] + inset, rows[-1] - inset + 1, cols[0] + inset, cols[-1] - inset + 1
+    h, w = lit.shape
+    # the inset trims the soft edge of a bar, so only on a side that has one: an image without bars is
+    # left exactly as it is (it used to lose 3 px per side, so stills and the live shader differed)
+    y0 = rows[0] + inset if rows[0] > 0 else 0
+    y1 = rows[-1] - inset + 1 if rows[-1] < h - 1 else h
+    x0 = cols[0] + inset if cols[0] > 0 else 0
+    x1 = cols[-1] - inset + 1 if cols[-1] < w - 1 else w
     return im[y0:y1, x0:x1] if y1 - y0 > 16 and x1 - x0 > 16 else im
 
 
