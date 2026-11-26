@@ -38,13 +38,15 @@ from . import gen_shader, spec
 from .harness import compile_program
 
 HERE = Path(__file__).resolve().parent
+# texcoord = iTransform * (u, v, 0, 1): v -> 1 - v (column-major, as GL reads it)
+FLIP_Y = np.array([[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1]], dtype="f4")
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v", ".mpg", ".mpeg", ".gif"}
 
 
 # ------------------------------------------------------------------ source
 
 class Source:
-    """Frames as bottom-up RGB uint8, produced on a thread; get() returns the newest or None."""
+    """Frames as top-down RGB uint8, produced on a thread; get() returns the newest or None."""
 
     def __init__(self, path: str | None, camera: int | None, max_side: int = 2048):
         self.max_side = max_side
@@ -73,7 +75,7 @@ class Source:
         if max(h, w) > self.max_side:
             k = self.max_side / max(h, w)
             bgr = cv2.resize(bgr, (round(w * k), round(h * k)), interpolation=cv2.INTER_AREA)
-        return np.ascontiguousarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)[::-1])
+        return np.ascontiguousarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))  # top-down, as Vimix
 
     def _run(self) -> None:
         period = 1.0 / max(self.fps, 1.0)
@@ -341,8 +343,8 @@ def main(argv=None) -> None:
                                 ("iTimeDelta", dt), ("iFrame", frames), ("iChannel0", 0)):
                 if name in prog:
                     prog[name].value = value
-            if "iTransform" in prog:
-                prog["iTransform"].write(np.eye(4, dtype="f4").tobytes())
+            if "iTransform" in prog:  # the window is y-up; the shader works y-down like a Vimix buffer
+                prog["iTransform"].write(FLIP_Y.tobytes())
             for k, v in u.items():
                 if k in prog:
                     prog[k].value = v

@@ -30,7 +30,7 @@ BODY = HERE / "kaleido.glsl"
 GENERATED = HERE / "generated"
 
 CALM_MODES = {"none": 0, "flatten": 1, "range": 2}
-AA_MODES = {"none": 0, "mip": 1, "taps": 2}
+AA_MODES = {"none": 0, "mip": 1, "taps": 2, "taps-mip": 3}
 
 
 def build_params(preset: str | None = None, look: str = "art", sets: list[str] | None = None) -> dict:
@@ -127,18 +127,29 @@ def declarations(values: dict, consts: dict, uniforms: set[str] | None, aa: int,
     return "\n".join(lines) + "\n"
 
 
+# Requests understood by the patched Vimix (~/src/vimix branch kaleido-live, docs/live/vimix-patch.md):
+# the filter's input becomes a mipmapped sRGB copy. An unpatched Vimix ignores them, which is why the
+# patched variant is a separate file: it also samples as sRGB, and would look dark without the patch.
+PATCHED_DEFINES = "#define VIMIX_INPUT_MIPMAP\n#define VIMIX_INPUT_SRGB\n"
+
+
 def shader(p: dict | None = None, target: str = "vimix", aa: int = 2, srgb_texture: bool = False,
            seed: int = 1, uniforms: set[str] | None = None, target_contrast: float | None = None,
-           header: str = "") -> str:
-    """Full shader text (declarations + body), without Vimix's preamble."""
+           header: str = "", patched: bool = False) -> str:
+    """Full shader text (declarations + body), without Vimix's preamble.
+
+    patched=True: for the patched Vimix (mipmapped sRGB input): adds the requests, sRGB sampling."""
     p = p if p is not None else build_params()
+    if patched:
+        srgb_texture = True
     p = dict(p, _seed=seed)
     values, consts = resolve_values(p, target_contrast)
     if target == "harness":
         uniforms = None
     elif uniforms is None:
         uniforms = {c.name for c in spec.CONTROLS} | {"live.time_scale", "warp.phase"}
-    return declarations(values, consts, uniforms, aa, srgb_texture, header=header) + "\n" + BODY.read_text()
+    pre = PATCHED_DEFINES if patched else ""
+    return pre + declarations(values, consts, uniforms, aa, srgb_texture, header=header) + "\n" + BODY.read_text()
 
 
 def control_defaults(p: dict | None = None) -> dict[str, float]:
@@ -159,15 +170,18 @@ def main(argv=None) -> None:
     p = build_params(a.preset, a.look, a.set)
     what = f"preset={a.preset or 'defaults'} look={a.look} seed={a.seed} " + " ".join(a.set)
     if a.out:
-        aa = AA_MODES[a.aa or "taps"]
+        aa = AA_MODES[a.aa or "taps"]  # (single-file output: for the unpatched Vimix unless --aa taps-mip)
         Path(a.out).write_text(shader(p, aa=aa, seed=a.seed, header=what))
         print(a.out)
         return
     GENERATED.mkdir(exist_ok=True)
-    for fname, aa in (("kaleido_vimix.glsl", 2), ("kaleido_vimix_mip.glsl", 1)):
-        note = what + ("\nAA: supersampled footprint (any input)" if aa == 2 else
-                       "\nAA: mip LOD (needs the patched Vimix: mipmapped filter input)")
-        (GENERATED / fname).write_text(shader(p, aa=aa, seed=a.seed, header=note))
+    old = GENERATED / "kaleido_vimix_mip.glsl"
+    if old.exists():
+        old.unlink()
+    for fname, patched in (("kaleido_vimix.glsl", False), ("kaleido_vimix_patched.glsl", True)):
+        note = what + ("\nfor the patched Vimix: mipmapped sRGB filter input, footprint taps at mip levels"
+                       if patched else "\nfor any Vimix 0.9: footprint taps at level 0")
+        (GENERATED / fname).write_text(shader(p, aa=3 if patched else 2, seed=a.seed, header=note, patched=patched))
         print(GENERATED / fname)
 
 

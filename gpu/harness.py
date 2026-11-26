@@ -4,8 +4,8 @@ One EGL context, Vimix's own preamble and footer (gpu/vimix_preamble.glsl), one 
 triangle, one source texture in, one array out. Used by the parity/continuity tests, the
 benchmark and `kaleido-gpu still`. The live window (gpu/live.py) reuses compile_program().
 
-Sources go in top-down (numpy/cv2 order) and are flipped on upload, so in GL the texture is
-bottom-up like a Vimix framebuffer, and the shader's y convention is the same in both hosts.
+Images stay top-down end to end, as in Vimix (whose frame buffers use a flipped projection):
+row 0 of the source is texture row 0, and output row 0 is fragCoord.y = 0.5. No flips.
 """
 
 from __future__ import annotations
@@ -73,14 +73,14 @@ class Host:
         return prog
 
     def source(self, rgb: np.ndarray, mipmaps: bool = True, srgb: bool = False) -> moderngl.Texture:
-        """Upload HxWx3 uint8 (top-down). Re-uploads only when the array or settings change."""
+        """Upload HxWx3 uint8, top-down, unflipped. Re-uploads only when the array or settings change."""
         key = (id(rgb), rgb.shape, mipmaps, srgb)
         if self._tex is not None and self._tex_key == key:
             return self._tex
         if self._tex is not None:
             self._tex.release()
         h, w = rgb.shape[:2]
-        data = np.ascontiguousarray(rgb[::-1])
+        data = np.ascontiguousarray(rgb)
         if srgb:
             tex = self.ctx.texture((w, h), 3, data.tobytes(), alignment=1, internal_format=0x8C41)  # GL_SRGB8
         else:
@@ -127,7 +127,7 @@ class Host:
             return None
         raw = fbo.read(components=components, alignment=1, dtype=dtype)
         arr = np.frombuffer(raw, dtype=np.uint8 if dtype == "f1" else np.float32).reshape(height, width, components)
-        return arr[::-1].copy()
+        return arr.copy()
 
     def finish(self) -> None:
         self.ctx.finish()

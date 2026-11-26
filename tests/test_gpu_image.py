@@ -90,18 +90,28 @@ def test_frame_geometry_matches_cpu(source, aa):
     assert d.mean() < 6.0 and np.percentile(d, 99) < 24.0
 
 
+HOSTS = {  # what the shader is given in each host
+    "vimix": dict(aa=2, mipmaps=False, srgb=False),          # stock Vimix 0.9 clone: RGB8, no mips
+    "vimix-patched": dict(aa=3, mipmaps=True, srgb=True),    # ~/src/vimix kaleido-live: mipmapped sRGB copy
+    "live": dict(aa=2, mipmaps=False, srgb=True),            # kaleido-live (gpu/live.py)
+}
+
+
 @pytest.mark.parametrize("source", list(SOURCES))
-@pytest.mark.parametrize("srgb", [False, True])
-def test_footprint_aa_beats_the_cpu_against_ground_truth(source, srgb):
-    """G3 (live-kaleido.md §10): K_AA=2 within p99 28/255 of a supersampled reference, and no worse
-    than the CPU renderer is. srgb=False is what an unpatched Vimix clone gives the shader."""
+@pytest.mark.parametrize("host", list(HOSTS))
+def test_aa_against_ground_truth(source, host):
+    """G3 (live-kaleido.md §10): within p99 28/255 of a supersampled reference, and no worse than
+    the CPU renderer is against the same reference."""
     W, H = 640, 360
+    h = HOSTS[host]
     rgb8 = SOURCES[source]()
     p = R.params()
-    gt = ground_truth(p, rgb8, W, H)
+    gt = ground_truth(p, rgb8, W, H, s=8)
     cpu_mean, _ = diff_stats(cpu_frame(p, rgb8, W, H), gt)
-    mean, p99 = diff_stats(gpu_frame(p, rgb8, W, H, 2, srgb=srgb), gt)
-    print(f"{source} srgb={srgb}: vs ground truth mean {mean:.2f} p99 {p99:.1f} (CPU mean {cpu_mean:.2f})")
+    text = gen_shader.shader(p, target="harness", aa=h["aa"], srgb_texture=h["srgb"])
+    out = R.host().render(text, rgb8, W, H, R.uniforms(p), mipmaps=h["mipmaps"], srgb=h["srgb"])
+    mean, p99 = diff_stats(out, gt)
+    print(f"{source} {host}: vs ground truth mean {mean:.2f} p99 {p99:.1f} (CPU mean {cpu_mean:.2f})")
     assert p99 <= 28.0 and mean <= cpu_mean + 0.5
 
 
@@ -112,7 +122,8 @@ def test_wrong_wrap_would_fail():
     p = R.params(["src.scale=2.5"])  # sample well outside the source so the wrap mode matters
     cpu = cpu_frame(p, rgb8, W, H)
     text = gen_shader.shader(p, target="harness", aa=1).replace(
-        "t = mix(t, 2.0 - t, step(1.0, t));", "t = clamp((uv + 0.5) / src, 0.0, 1.0);")
+        "return mix(t, 2.0 - t, step(1.0, t));", "return clamp((uv + 0.5) / src, 0.0, 1.0);")
+    assert text != gen_shader.shader(p, target="harness", aa=1), "the mirror line moved: update this test"
     bad = R.host().render(text, rgb8, W, H, R.uniforms(p))
     good = gpu_frame(p, rgb8, W, H, 1)
     print(f"mirror {diff_stats(cpu, good)[0]:.2f} vs clamp {diff_stats(cpu, bad)[0]:.2f}")

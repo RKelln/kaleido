@@ -10,9 +10,11 @@
 // The same text runs in Vimix (Clone -> Custom shader) and in the headless/live Python hosts, which
 // prepend Vimix's own preamble (gpu/vimix_preamble.glsl).
 //
-// Conventions (both hosts): fragCoord is in output pixels, origin bottom-left, pixel centres at
-// +0.5. The CPU works y-down from the top-left, so the first thing the map does is flip y. Source
-// textures are bottom-up (an FBO in Vimix, flipped on upload in Python), so tc.y = 1 - v/H.
+// Conventions are Vimix's (measured: an output capture against the headless host): its frame
+// buffers are drawn with a flipped projection, so fragCoord runs y-down from the top-left and
+// textures are stored top-down. That is the CPU's convention too, so no flips are needed anywhere
+// in the shader. The Python hosts follow suit: the harness uploads and reads back top-down, and
+// the live window flips once through iTransform (which Vimix's own footer applies).
 
 #define PI  3.14159265358979
 #define TAU 6.28318530717959
@@ -154,7 +156,7 @@ KMap kaleido_map(vec2 fragCoord, vec2 R, vec2 src, float time) {
     KMap o;
     float aspect = R.x / R.y;
     // screen coordinates in frame heights, y down (the CPU's px, py)
-    vec2 p = vec2(fragCoord.x - 0.5 * R.x, 0.5 * R.y - fragCoord.y) / R.y;
+    vec2 p = (fragCoord - 0.5 * R) / R.y;
 
     vec4 sb = k_box(K_SAFE_BOX, aspect);
     bool on = K_SAFE_ON > 0.5;
@@ -256,8 +258,7 @@ vec3 linear_to_srgb(vec3 c) {
 // Texel j is centred at x = j in the CPU convention and at (j + 0.5)/W in GL, hence the +0.5.
 vec2 k_tc(vec2 uv, vec2 src) {
     vec2 t = mod((uv + 0.5) / src, 2.0);
-    t = mix(t, 2.0 - t, step(1.0, t));
-    return vec2(t.x, 1.0 - t.y);
+    return mix(t, 2.0 - t, step(1.0, t));
 }
 
 vec3 k_fetch(vec2 uv, vec2 src, float lod) {
@@ -267,7 +268,9 @@ vec3 k_fetch(vec2 uv, vec2 src, float lod) {
 
 // Pixel footprint from the map's screen-space derivatives (render_cpu._footprint_lod).
 // K_AA: 0 = one sample; 1 = LOD from the footprint (needs a mipmapped input); 2 = supersample the
-// footprint with up to 4x4 taps at level 0 (works on any input, e.g. an unpatched Vimix clone).
+// footprint with up to 4x4 taps at level 0 (works on any input, e.g. an unpatched Vimix clone);
+// 3 = the same taps, each from the mip level matching its share of the footprint. Without mips
+// (GL_LINEAR min filter) the LOD is ignored and 3 behaves exactly like 2, so it is always safe.
 vec3 k_sample(vec2 uv, vec2 src, float bias) {
     vec2 ddx = dFdx(uv), ddy = dFdy(uv);
     if (K_AA == 0) return k_fetch(uv, src, 0.0);
@@ -279,16 +282,17 @@ vec3 k_sample(vec2 uv, vec2 src, float bias) {
         float lod = (1.0 - render_sharp) * log2(max(major, 1.0)) + render_sharp * log2(max(minor, 1.0));
         return k_fetch(uv, src, lod + bias);
     }
-    // K_AA == 2: n x n taps spread over the footprint parallelogram, n from its size (and sharp)
+    // K_AA == 2, 3: n x n taps spread over the footprint parallelogram, n from its size (and sharp)
     float size = mix(major, minor, render_sharp) * exp2(bias);
     int nt = int(clamp(ceil(size), 1.0, 4.0));
+    float tap_lod = K_AA == 3 ? max(log2(size / float(nt)), 0.0) : 0.0;
     vec3 acc = vec3(0.0);
     for (int j = 0; j < 4; ++j) {
         if (j >= nt) break;
         for (int i = 0; i < 4; ++i) {
             if (i >= nt) break;
             vec2 o = (vec2(i, j) + 0.5) / float(nt) - 0.5;
-            acc += k_fetch(uv + ddx * o.x + ddy * o.y, src, 0.0);
+            acc += k_fetch(uv + ddx * o.x + ddy * o.y, src, tap_lod);
         }
     }
     return acc / float(nt * nt);
@@ -320,8 +324,7 @@ vec3 k_grade(vec3 rgb, float m, vec2 fragCoord, vec2 R) {
     float y = dot(rgb, LUMA);
     float desat = K_CALM_MODE != 0 ? mix(grade_desat, K_CALM_DESAT, m) : grade_desat;
     rgb = y + (rgb - y) * (1.0 - desat);
-    // y-down pixel coordinates, as numpy's mgrid gives them
-    vec2 xy = vec2(fragCoord.x - 0.5, R.y - fragCoord.y - 0.5);
+    vec2 xy = fragCoord - 0.5;  // pixel indices, as numpy's mgrid gives them
     float rr = length((xy - 0.5 * R) / (0.5 * R)) / sqrt(2.0);
     if (grade_edge_sat > 0.0) {
         float t = clamp((rr - K_EDGE_START) / (1.0 - K_EDGE_START), 0.0, 1.0);
