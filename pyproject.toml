@@ -24,6 +24,7 @@ dev = ["pytest"]
 
 [project.scripts]
 kaleido = "kaleido.cli:main"
+kaleido-live = "gpu.live:main"
 
 [build-system]
 requires = ["hatchling"]
