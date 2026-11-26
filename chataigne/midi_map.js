@@ -68,6 +68,7 @@ var caught = [];  // key -> this control has reached the variable and now drives
 var last = [];    // key -> the value this control last asked for (for detecting a crossing)
 var sent = [];    // key -> the value this control last set, or last showed on its ring
 var shownLayout = "";
+var wasConnected = false;  // resend everything when the device (re)connects: rings sent before are lost
 
 function param(m) { return root.customVariables.kaleido.variables[m[0]][m[0]]; }
 function tol(m) { return 0.02 * (m[2] - m[1]); }
@@ -110,6 +111,11 @@ function ccEvent(channel, number, value) {
 
 function update(dt) {
     // rings: show a variable's value on its knob whenever something else changed it
+    var lp = local.parameters;
+    var conn = lp && lp.isConnected ? lp.isConnected.get() : true;
+    if (conn && !wasConnected) shownLayout = "";
+    wasConnected = conn;
+    if (!conn) return;
     var name = layoutParam.get();
     var map = MAPS[name];
     var all = name != shownLayout;

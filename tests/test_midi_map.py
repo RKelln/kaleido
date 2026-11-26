@@ -68,6 +68,10 @@ sentCC = [];
 update(0.1); out.quiet = sentCC.length;              // nothing changed: nothing sent
 ccEvent(1, 48, 100); update(0.1); out.own = sentCC.length;  // the knob itself: no echo
 vars.fold_rot.v = -180; update(0.1); out.external = JSON.stringify(sentCC);
+// unplug and replug: nothing is sent while disconnected, everything again on reconnect
+local.parameters = { isConnected: { v: false, get: function() { return this.v; } } };
+sentCC = []; update(0.1); out.offline = sentCC.length;
+local.parameters.isConnected.v = true; update(0.1); out.reconnect = sentCC.length;
 console.log(JSON.stringify(out));
 """
 
@@ -88,3 +92,4 @@ def test_pickup_and_rings(tmp_path):
     assert out["fold_rot_ring"] == round((90 + 180) / 360 * 127)
     assert out["quiet"] == 0 and out["own"] == 0
     assert json.loads(out["external"]) == [[1, 48, 0]]
+    assert out["offline"] == 0 and out["reconnect"] == 16 + out["rings"]

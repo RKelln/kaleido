@@ -98,7 +98,7 @@ replaces the open project and saves `chataigne/kaleido.noisette`). It contains:
   them in the inspector (or put them on a dashboard).
 - **States → Live** — one mapping per control: variable → Smooth (time constant from the spec,
   e.g. 1.5 s on `fold_n`, so it glides instead of strobing) → `/vimix/kaleido/uniform s <name> f <value>`.
-- **controller** (MIDI) — pick your device in the module's Devices. Its script `midi_map.js` maps the
+- **controller** (MIDI) — the saved project selects an APC40 mkII by name; for another controller, pick it in the module's Devices. Its script `midi_map.js` maps the
   controller with no MIDI learn, using log curves for sizes and integer steps for `mix_shape`. Pick the
   layout in the script's parameters: **AKAI APC40 mkII** (the default, below) or **Generic**, which
   maps CC 21, 22, … on any channel to the controls in spec order (second table). To change a layout,

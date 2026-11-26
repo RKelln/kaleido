@@ -1,6 +1,6 @@
 ---
 name: chataigne
-description: Drive Chataigne (Ben Kuperberg's show-control app) over its built-in MCP server. Use it to build or edit a project (.noisette): modules, custom variables, states and mappings, module scripts; to inspect or set values live; and to run Chataigne headless, without a window. Covers connecting, the browse, inspect and edit workflow, Chataigne's JavaScript module API, and the calls that crash it.
+description: Drive Chataigne (Ben Kuperberg's show-control app) over its built-in MCP server. Use it to build or edit a project (.noisette): modules, custom variables, states and mappings, module scripts; to inspect or set values live; and to run Chataigne headless, without a window. Covers connecting, the browse, inspect and edit workflow, choosing MIDI devices, Chataigne's JavaScript module API, and the calls that crash it.
 license: MIT
 compatibility: Chataigne 1.10.5 or newer, with the MCP server on (added to juce_organicui on 2026-10-13; tested on 1.10.5b14 under Linux). Older releases have no MCP server. Upstream has not documented the server yet, so its tools may change between versions. Python 3.8+ for the scripts, standard library only. Any agent that can run shell commands can use it; no MCP client is needed.
 ---
@@ -41,8 +41,8 @@ Environment variables: `CHATAIGNE_MCP_URL` (default `http://127.0.0.1:42002/mcp`
     exits, unless "allow multiple instances" is on (`startupAndUpdate` → `/allowMultipleInstances`). To
     test against a scratch copy, run it with `HOME=<tmpdir>`, a settings file there that turns on
     multiple instances, and a different MCP port. The token must still be valid for that copy.
-  - Headless has no window, so **anything that needs a dialog or a device picker** has to be set in the
-    window once and saved into the project. See the MIDI gotcha below.
+  - Headless has no window, so **anything that needs a dialog** has to be done in the window once and
+    saved into the project. MIDI devices can be set over MCP; see the gotchas below.
 - Chataigne **rewrites `~/.Chataigne/Chataigne.settings` from memory when it quits**, so edit that
   file only while Chataigne is closed.
 
@@ -97,11 +97,27 @@ c.call("chataigne_save", {"path": "/abs/path/project.noisette"})
 
 ## 4. Gotchas (all of these happened)
 
-- **Never set a MIDI module's device parameter over MCP.** `organic_set_value` rejects it ("Invalid
-  compound parameter value"). Setting it through `chataigne_configure` **crashed Chataigne 1.10.5b14**
-  (a segfault in `MIDIDeviceParameter::loadJSONDataInternal`) and left a bad device entry in the saved
-  project. Ask the user to choose the device in the window and save the project. Also check that the
-  saved `.noisette` contains no device entry with an empty value.
+- **Choosing a MIDI module's device takes exactly this call; anything else fails or crashes.**
+  `organic_set_value` rejects the Devices parameter ("Invalid compound parameter value"). Even if it
+  accepted it, setting the value would not connect the device. `chataigne_configure` on the parameter
+  itself is refused, because it takes containers only. Configure the **module** with the same JSON shape
+  a saved project uses, and pass the device **names**; the IDs are machine-specific. Chataigne matches
+  by name when the ID is empty:
+  ```python
+  rev = c.call("organic_inspect", {"handle": midi_module})["revision"]
+  c.call("chataigne_configure", {"handle": midi_module, "revision": rev, "data": {"params": {"parameters": [
+      {"controlAddress": "/devices", "value": ["", ""], "inputName": NAME, "outputName": NAME}]}}})
+  # check: organic_inspect path "parameters/isConnected" -> true; then chataigne_save
+  ```
+  `NAME` is the ALSA port name on Linux (`amidi -l`, for example `APC40 mkII MIDI 1`); use `""` for
+  a side you don't need. `value` **must be a two-item list**. Passing `"value": ""` (a string)
+  segfaulted Chataigne 1.10.5b14 in `MIDIDeviceParameter::loadJSONDataInternal`, and the bad entry was
+  saved into the project. Before a device is chosen, `organic_inspect` reports the value as a three-item list
+  (`["MIDI Devices to connect to", "", ""]`); ignore that, it is a quirk of how the parameter is
+  constructed. This also works headless.
+- A script that sends feedback when it loads (LED rings, lights) sends it into nothing if the device
+  connects later. Watch `local.parameters.isConnected.get()` in `update()` and resend when it turns
+  true.
 - Chataigne saves script files with **CRLF** line endings. If you generate scripts, write CRLF, or each
   save produces a diff that touches every line.
 - Choose "human-readable" (uncompressed) project saving in the settings (`saveAndLoad` →
