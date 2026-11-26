@@ -11,8 +11,34 @@ copies differ slightly, so it looks like frost or a flower instead of a mirror t
 
 ![The test card, folded](docs/live/img/overview.jpg)
 
-The shader is a port of the CPU renderer, and tests check that they agree. The coordinate maps match to
-a median of 4e-4 px, and every control sweeps smoothly with no jumps.
+## What makes it different
+
+- **Turn any knob and nothing pops.** In most shaders, changing a parameter live makes the picture jump.
+  Here every control is continuous by design, and a test sweeps each one across its whole range looking
+  for jumps (`tests/test_gpu_continuity.py`):
+  - The wedge count can be fractional: 5.5 is five wedges plus one squeezed wedge, so sweeping it changes
+    density smoothly instead of snapping or crossfading two images.
+  - Warp speed is integrated into a position. With the usual `time * speed`, changing the speed late in
+    a show jumps the image by `time × Δspeed`; here it only bends the motion.
+  - Each control is smoothed with its own time constant (in Chataigne, or in kaleido-live), so a coarse
+    7-bit MIDI knob glides.
+  - A dropped frame can't jolt the noise: the time step is capped.
+- **No shimmer.** A kaleidoscope squeezes large parts of the source into a few pixels near the centre,
+  which makes most kaleidoscope shaders sparkle and crawl. This one measures each pixel's footprint in the
+  source and averages over it. It is checked against an 8× supersampled reference.
+- **Imperfect on purpose.** Curl-noise warps bend the seams, and each wedge drifts slightly in angle,
+  scale, hue and position. How far the seams bend and how big the bends are set separately.
+- **A quiet area for text.** A ragged calm zone, where the pattern thins out, and a core at the centre
+  that shows the source unfolded, so the wedges never pinch to a point.
+- **Mixes that follow the fold.** Crossfading to the original can be flat, or the calm zone can keep the
+  photo longest, the fold can bloom out from the centre, or a wobbling wipe can sweep from the zone edge.
+- **Stills and live give the same picture.** The shader is a port of the CPU renderer, and tests check
+  that they agree: the coordinate maps match to a median of 4e-4 px. The noise uses an integer hash, so
+  GLSL and Python produce the same field, and the same seed always gives the same picture.
+- **Fits a real rig.** It runs in stock Vimix as a custom filter, with its controls appearing as
+  sliders, at 60 fps with 23 controls changing 50 times a second each. The Chataigne project is generated
+  from one control list (`gpu/spec.py`), so MIDI CC 21–45 work without MIDI learn. Edit the shader while
+  kaleido-live runs and it reloads.
 
 ## Install
 
