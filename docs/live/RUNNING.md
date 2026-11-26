@@ -66,8 +66,9 @@ Address the clone by **name** over OSC (UDP 7000):
 The shader also has its own mix, shaped by the fold's geometry: `fold_mix` (1 = all fold, 0 = the
 input) and `mix_shape`: 0 flat crossfade / 1 screen (both at full strength at fold_mix 0.5, like overlapping
 projectors) / 2 the fold blooms out of the hub / 3 a wobbling wipe from the zone edge / 4 luma key (the input
-on top, its parts darker than `mix_key` show the fold) / 5 brighter wins / 6 the calm zone keeps the input
-longest. 4 and 5 use crisp keys, so little ends up half-transparent.
+on top, its parts darker than `mix_key` show the fold) / 5 lighten (each colour channel takes the brighter
+image, like Vimix's "Lighten only"; both at full strength at fold_mix 0.5) / 6 the calm zone keeps the input
+longest.
 
 The generic shaders (default preset, no session) are in `gpu/generated/`:
 `kaleido_vimix.glsl` (stock Vimix) and `kaleido_vimix_patched.glsl`. In Vimix: select a source →

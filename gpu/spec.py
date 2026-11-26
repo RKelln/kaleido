@@ -55,7 +55,7 @@ GROUPS: dict[str, list[Control]] = {
     ],
     "E_mix": [
         Control("live.mix", 0.0, 1.0, "lin", 0.1, "1 = all fold, 0 = the untouched input"),
-        Control("live.mix_shape", 0.0, 6.0, "step", 0.0, "0 flat, 1 screen, 2 bloom from hub, 3 wipe, 4 luma key (the input's dark parts show the fold), 5 brighter wins, 6 zone keeps the input"),
+        Control("live.mix_shape", 0.0, 6.0, "step", 0.0, "0 flat, 1 screen, 2 bloom from hub, 3 wipe, 4 luma key (the input's dark parts show the fold), 5 lighten (per-channel max, as Vimix), 6 zone keeps the input"),
         Control("live.mix_key", 0.0, 0.5, "lin", 0.1, "mix_shape 4: the input's luma below which it is see-through"),
     ],
     "F_frame": [

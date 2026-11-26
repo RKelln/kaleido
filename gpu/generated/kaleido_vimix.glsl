@@ -412,19 +412,19 @@ vec3 k_grade(vec3 rgb, float m, vec2 fragCoord, vec2 R) {
 //     fold without either going muddy. fold_mix 1 is the fold alone, 0.5 both at full, 0 the input alone.
 //   2 the fold blooms out from the hub, 3 a wobbling wipe from the zone edge
 //   4 luma key: the input on top, its dark parts (luma below mix_key) see-through to the fold
-//   5 brighter wins: each pixel shows whichever image is brighter there
+//   5 lighten: each colour channel takes the brighter image (Vimix's "Lighten only", GL_MAX), so both
+//     keep their detail with nothing half-transparent. fold_mix as in 1: 0.5 is both at full strength.
 //   6 the calm zone keeps the input longest (keyboard only; the guide uses it to show the zone)
-// 4 and 5 use crisp keys so little ends up half-transparent; fold_mix scales the fold's share.
+// 4 uses a crisp key so little ends up half-transparent; fold_mix scales the fold's share.
 // fold and orig are display (sRGB) colours.
 float k_luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-float k_mix_weight(KMap k, float aspect, vec3 fold, vec3 orig) {  // the fold's weight, for every style but 1
+float k_mix_weight(KMap k, float aspect, vec3 fold, vec3 orig) {  // the fold's weight (not used by 1 and 5)
     int shape = int(round(mix_shape));
     if (shape <= 1) return fold_mix;
     if (shape == 4) {
         float w = min(0.07, mix_key);
         return fold_mix * (1.0 - k_smoothstep(mix_key - w, mix_key + w, k_luma(orig)));
     }
-    if (shape == 5) return fold_mix * k_smoothstep(-0.03, 0.03, k_luma(fold) - k_luma(orig));
     float f = shape == 6 ? k.m
             : shape == 2 ? clamp(k.r_norm / (0.5 * sqrt(aspect * aspect + 1.0)), 0.0, 1.0)
             : clamp(1.0 - 0.5 * k.dbox, 0.0, 1.0);
@@ -433,9 +433,10 @@ float k_mix_weight(KMap k, float aspect, vec3 fold, vec3 orig) {  // the fold's 
 }
 
 vec3 k_mix(KMap k, float aspect, vec3 fold, vec3 orig) {
-    if (int(round(mix_shape)) == 1) {  // screen, each side at full strength over the middle half of fold_mix
+    int shape = int(round(mix_shape));
+    if (shape == 1 || shape == 5) {  // each side at full strength over the middle of fold_mix
         vec3 a = fold * clamp(2.0 * fold_mix, 0.0, 1.0), b = orig * clamp(2.0 - 2.0 * fold_mix, 0.0, 1.0);
-        return 1.0 - (1.0 - a) * (1.0 - b);
+        return shape == 1 ? 1.0 - (1.0 - a) * (1.0 - b) : max(a, b);
     }
     return mix(orig, fold, k_mix_weight(k, aspect, fold, orig));
 }

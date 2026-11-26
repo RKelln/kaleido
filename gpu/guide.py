@@ -94,7 +94,7 @@ STRIPS = [
     Strip("mix_shape", [0, 1, 2, 3], "default",
           "How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 screen (both images at full strength, "
           "adding like overlapping projectors), 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone "
-          "edge. Not shown: 4 luma key (below), 5 brighter wins (each pixel takes the brighter image), 6 the calm "
+          "edge. Not shown: 4 luma key (below), 5 lighten (each colour channel takes the brighter image, as Vimix's Lighten only), 6 the calm "
           "zone keeps the input longest (as in the zone strips above).", extra={"fold_mix": 0.5}),
     Strip("mix_key", [0.05, 0.13, 0.25, 0.4], "default",
           "mix_shape 4, the luma key: the input lies on top and its parts darker than mix_key are see-through to "

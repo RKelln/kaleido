@@ -155,7 +155,7 @@ Fold against the untouched input: 0 = the input, 1 = all fold.
 
 ### `mix_shape`  ·  CC 38  ·  APC40 scene buttons 1–5 and stop all clips (style 6: key 6 only)  ·  0 to 6 (whole steps)
 
-How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 screen (both images at full strength, adding like overlapping projectors), 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone edge. Not shown: 4 luma key (below), 5 brighter wins (each pixel takes the brighter image), 6 the calm zone keeps the input longest (as in the zone strips above).
+How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 screen (both images at full strength, adding like overlapping projectors), 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone edge. Not shown: 4 luma key (below), 5 lighten (each colour channel takes the brighter image, as Vimix's Lighten only), 6 the calm zone keeps the input longest (as in the zone strips above).
 
 ![mix_shape](img/ctl_mix_shape.jpg)
 <sub>Baseline: the default live settings: calm zone on the left, hub right of centre, warp and drift on, fold_mix 0.5.</sub>

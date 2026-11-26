@@ -166,9 +166,9 @@ void mainImage(out vec4 o, in vec2 fc) {
     assert w[m < 0.05].mean() > 0.9 and w[m > 0.95].mean() < 0.1
 
 
-def test_mix_shapes_four_and_five_combine_the_images():
-    """4: the input's black is see-through to the fold, its bright parts cover it. 5: the brighter image
-    wins each pixel. Both are scaled by fold_mix, and both keys are crisp (nothing half-way at the ends)."""
+def test_mix_shape_four_is_a_luma_key():
+    """4: the input's black is see-through to the fold, its bright parts cover it, scaled by fold_mix; the
+    key is crisp (nothing half-way at the ends)."""
     p = R.params()
     text = "#define KALEIDO_NO_MAIN\n" + gen_shader.shader(p, target="harness") + """
 void mainImage(out vec4 o, in vec2 fc) {
@@ -178,7 +178,7 @@ void mainImage(out vec4 o, in vec2 fc) {
     o = vec4(k_mix_weight(k, a, mid, dark), k_mix_weight(k, a, mid, bright),   // fold mid over dark / bright input
              k_mix_weight(k, a, bright, mid), k_mix_weight(k, a, dark, mid));  // fold brighter / darker
 }"""
-    for shape in (4.0, 5.0):
+    for shape in (4.0,):
         for mix in (1.0, 0.5):
             u = R.uniforms(p) | {"fold_mix": mix, "mix_shape": shape}
             out = R.host().render(text, np.zeros((64, 64, 3), np.uint8), 32, 18, u, dtype="f4", components=4,
@@ -190,16 +190,18 @@ void mainImage(out vec4 o, in vec2 fc) {
                 assert np.allclose(w[2:], [mix, 0.0], atol=1e-5)
 
 
-def test_mix_shape_one_is_screen():
-    """mix_shape 1: fold alone at fold_mix 1, the input alone at 0, both at full strength (screen) at 0.5."""
+@pytest.mark.parametrize("shape, both", [(1.0, [0.8, 0.4, 0.2]), (5.0, [0.6, 0.4, 0.2])])
+def test_mix_shapes_one_and_five_add_both_images(shape, both):
+    """1 screen, 5 lighten (per-channel max): fold alone at fold_mix 1, the input alone at 0, both at full
+    strength at 0.5."""
     p = R.params()
     text = "#define KALEIDO_NO_MAIN\n" + gen_shader.shader(p, target="harness") + """
 void mainImage(out vec4 o, in vec2 fc) {
     KMap k = kaleido_map(fc, iResolution.xy, iChannelResolution[0].xy, iTime);
     o = vec4(k_mix(k, iResolution.x / iResolution.y, vec3(0.6, 0.0, 0.2), vec3(0.5, 0.4, 0.0)), 1.0);
 }"""
-    for mix, want in ((1.0, [0.6, 0.0, 0.2]), (0.0, [0.5, 0.4, 0.0]), (0.5, [0.8, 0.4, 0.2])):
-        u = R.uniforms(p) | {"fold_mix": mix, "mix_shape": 1.0}
+    for mix, want in ((1.0, [0.6, 0.0, 0.2]), (0.0, [0.5, 0.4, 0.0]), (0.5, both)):
+        u = R.uniforms(p) | {"fold_mix": mix, "mix_shape": shape}
         out = R.host().render(text, np.zeros((64, 64, 3), np.uint8), 32, 18, u, dtype="f4", components=4,
                               mipmaps=False)
         assert np.allclose(out[..., :3].reshape(-1, 3).mean(0), want, atol=1e-5)
