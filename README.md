@@ -7,14 +7,14 @@ upscale and deblur. A video / GPU version is planned (see "Next").
 
 Developed and tested on Linux only. Not tested on the NYCL MacBooks.
 
-**Live / GPU version:** the real-time version (video in, parameters on a hardware MIDI surface, run as a
-Vimix custom shader) is designed and partly measured in [`docs/live/live-kaleido.md`](docs/live/live-kaleido.md),
-with the implementation plan in [`docs/live/live-kaleido-dev-plan.md`](docs/live/live-kaleido-dev-plan.md)
-and the evidence reports beside them. The section *Next* below is the older sketch of the same work.
+**Live / GPU version:** the real-time version runs: the fold as one GLSL shader (parity-tested against
+this CPU renderer), in its own window (`uv run kaleido-live VIDEO`), as a Vimix custom filter, and driven
+from a MIDI surface through Chataigne. How to run it: [`docs/live/RUNNING.md`](docs/live/RUNNING.md).
+Measurements: [`gpu/ACCEPTANCE.md`](gpu/ACCEPTANCE.md). The design and its evidence:
+[`docs/live/live-kaleido.md`](docs/live/live-kaleido.md). The section *Next* below is the older sketch.
 
 ## Quick start
 
-    cd tools/kaleido
     uv run kaleido explore IMAGE                        # 12 numbered options on one contact sheet
     uv run kaleido still IMAGE --recipe out/explore/NAME/07.params.yaml --look slide -o bg.png
 
