@@ -153,7 +153,7 @@ Fold against the untouched input: 0 = the input, 1 = all fold.
 ![fold_mix](img/ctl_fold_mix.jpg)
 <sub>Baseline: one centred 5-fold, no warp, no drift, no calm zone.</sub>
 
-### `mix_shape`  ·  CC 38  ·  APC40 scene buttons 1–4  ·  0 to 3 (whole steps)
+### `mix_shape`  ·  CC 38  ·  APC40 scene buttons 1–5  ·  0 to 4 (whole steps)
 
 How fold_mix blends, shown at fold_mix 0.5: 0 flat crossfade, 1 the calm zone keeps the photo longest, 2 the fold blooms out of the hub, 3 a wobbling wipe from the zone edge.
 

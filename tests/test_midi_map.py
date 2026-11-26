@@ -84,6 +84,7 @@ noteOnEvent(1, 84, 127); out.shape = v("mix_shape");
 noteOnEvent(1, 85, 0); out.shape_release = v("mix_shape");   // velocity 0 is a release: ignored
 sentNotes = []; update(0.1); out.lights_change = JSON.stringify(sentNotes);
 sentNotes = []; update(0.1); out.lights_quiet = sentNotes.length;
+noteOffEvent(1, 84, 0); sentNotes = []; update(0.1); out.lights_release = JSON.stringify(sentNotes);
 console.log(JSON.stringify(out));
 """
 
@@ -104,8 +105,9 @@ def test_pickup_and_rings(tmp_path):
     assert out["fold_rot_ring"] == round((90 + 180) / 360 * 127)
     assert out["quiet"] == 0 and out["own"] == 0
     assert json.loads(out["external"]) == [[1, 48, 0]]
-    assert json.loads(out["lights_all"]) == [[1, 82, 1], [1, 83, 0], [1, 84, 0], [1, 85, 0]]
+    assert json.loads(out["lights_all"]) == [[1, 82, 1], [1, 83, 0], [1, 84, 0], [1, 85, 0], [1, 86, 0]]
     assert out["shape"] == 2 and out["shape_release"] == 2
-    assert json.loads(out["lights_change"]) == [[1, 82, 0], [1, 84, 1]]
+    assert json.loads(out["lights_change"]) == [[1, 82, 0], [1, 83, 0], [1, 84, 1], [1, 85, 0], [1, 86, 0]]  # after a release: all
     assert out["lights_quiet"] == 0
+    assert json.loads(out["lights_release"]) == [[1, 82, 0], [1, 83, 0], [1, 84, 1], [1, 85, 0], [1, 86, 0]]
     assert out["offline"] == 0 and out["reconnect"] == 16 + out["rings"]

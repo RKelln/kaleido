@@ -28,7 +28,7 @@ MAPS["generic"][34] = ["safe_feather", 0.05, 0.8, "lin", 0, 34, false];
 MAPS["generic"][35] = ["safe_power", 2.0, 8.0, "log", 0, 35, false];
 MAPS["generic"][36] = ["core_radius", 0.0, 0.3, "lin", 0, 36, false];
 MAPS["generic"][37] = ["fold_mix", 0.0, 1.0, "lin", 0, 37, false];
-MAPS["generic"][38] = ["mix_shape", 0.0, 3.0, "step", 0, 38, false];
+MAPS["generic"][38] = ["mix_shape", 0.0, 4.0, "step", 0, 38, false];
 MAPS["generic"][39] = ["view_logzoom", -1.5, 2.0, "lin", 0, 39, false];
 MAPS["generic"][40] = ["src_scale", 0.25, 3.0, "log", 0, 40, false];
 MAPS["generic"][41] = ["src_ox", -1.0, 1.0, "lin", 0, 41, false];
@@ -67,6 +67,7 @@ BUTTONS["apc40"][210] = ["mix_shape", 0.0, 1, 82];
 BUTTONS["apc40"][211] = ["mix_shape", 1.0, 1, 83];
 BUTTONS["apc40"][212] = ["mix_shape", 2.0, 1, 84];
 BUTTONS["apc40"][213] = ["mix_shape", 3.0, 1, 85];
+BUTTONS["apc40"][214] = ["mix_shape", 4.0, 1, 86];
 SETUP["generic"] = [];
 SETUP["apc40"] = [[1, 56, 2], [1, 57, 2], [1, 58, 2], [1, 59, 2], [1, 60, 2], [1, 61, 2], [1, 62, 2], [1, 63, 2], [1, 24, 2], [1, 25, 2], [1, 26, 2], [1, 27, 2], [1, 28, 2], [1, 29, 2], [1, 30, 2], [1, 31, 2]];
 
@@ -116,8 +117,12 @@ function ccEvent(channel, number, value) {
     p.set(v);
 }
 
+// The APC40 in generic mode drives its own button lights (lit while held, off on release), so the
+// lights are sent again after every release, or the release would turn the current style's light off.
+function noteOffEvent(channel, pitch, velocity) { lit = []; }
+
 function noteOnEvent(channel, pitch, velocity) {
-    if (velocity == 0) return;  // some devices send a release as note on with velocity 0
+    if (velocity == 0) { lit = []; return; }  // some devices send a release as note on, velocity 0
     var map = BUTTONS[layoutParam.get()];
     var b = map[channel * 128 + pitch];
     if (!b) b = map[pitch];

@@ -53,7 +53,7 @@ APC40_TRACK_KNOBS = ["fold.rot", "fold.cy", "fold.cx", "warp.oct", "wedge.freq",
                      "safe.power"]  # knob 3, hub x, sits next to hub y. The crossfader is dead on our unit.
 APC40_DEVICE_KNOBS = ["wedge.rot", "wedge.hue", "wedge.shift", "src.scale", "src.ox", "src.oy", "src.rot",
                       "warp.freq"]
-APC40_SCENE_BUTTONS = "live.mix_shape"  # scene launch 1-4 (notes 82-85): one button per mix style 0-3
+APC40_SCENE_BUTTONS = "live.mix_shape"  # scene launch 1-5 (notes 82-86): one button per mix style 0-4
 
 
 def layouts() -> dict[str, list[tuple[int, int, spec.Control, bool]]]:
@@ -165,8 +165,12 @@ function ccEvent(channel, number, value) {{
     p.set(v);
 }}
 
+// The APC40 in generic mode drives its own button lights (lit while held, off on release), so the
+// lights are sent again after every release, or the release would turn the current style's light off.
+function noteOffEvent(channel, pitch, velocity) {{ lit = []; }}
+
 function noteOnEvent(channel, pitch, velocity) {{
-    if (velocity == 0) return;  // some devices send a release as note on with velocity 0
+    if (velocity == 0) {{ lit = []; return; }}  // some devices send a release as note on, velocity 0
     var map = BUTTONS[layoutParam.get()];
     var b = map[channel * 128 + pitch];
     if (!b) b = map[pitch];
